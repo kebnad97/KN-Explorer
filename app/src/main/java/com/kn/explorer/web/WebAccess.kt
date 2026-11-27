@@ -21,7 +21,10 @@ object WebAccess {
     data class Status(
         val running: Boolean = false,
         val url: String? = null,
+        /** e.g. http://kn-explorer.local:8080 once the name is announced. */
+        val localUrl: String? = null,
         val pin: String = "",
+        val auto: Boolean = false,
         val error: String? = null,
     )
 

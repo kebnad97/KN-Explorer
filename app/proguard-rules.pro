@@ -11,3 +11,4 @@
 -keep class org.apache.commons.compress.** { *; }
 -keep class net.lingala.zip4j.** { *; }
 -keep class com.github.junrar.** { *; }
+-keep class javax.jmdns.** { *; }

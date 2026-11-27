@@ -224,4 +224,15 @@
     <string name="web_clip_sent">Presse-papiers envoyé au PC</string>
     <string name="web_clip_empty">Le presse-papiers est vide</string>
     <string name="web_clip_received">Texte du PC copié dans le presse-papiers</string>
+
+    <string name="web_bookmark_this">À mettre en favori sur le PC</string>
+    <string name="web_or_ip">ou par adresse IP</string>
+    <string name="web_auto_title">Démarrer automatiquement en Wi-Fi</string>
+    <string name="web_auto_sub">L’Accès Web s’active tout seul quand le téléphone rejoint le Wi-Fi, et reste actif tant qu’il est connecté</string>
+    <string name="web_auto_networks">Réseaux</string>
+    <string name="web_auto_any">N’importe quel réseau Wi-Fi</string>
+    <string name="web_auto_add_current">+ Seulement sur le Wi-Fi actuel</string>
+    <string name="web_auto_no_ssid">Impossible de lire le nom du Wi-Fi. Autorisez la localisation et vérifiez qu’elle est activée.</string>
+    <string name="web_auto_battery">L’optimisation de batterie est encore active pour KN Explorer : Android peut bloquer le démarrage automatique. Désactivez puis réactivez l’interrupteur pour l’autoriser.</string>
+    <string name="web_auto_hint">Sur le PC, ouvrez votre favori (par exemple http://kn-explorer.local:8080) et cochez « Se souvenir de ce PC » une fois : plus d’adresse, plus de code, plus besoin du téléphone.</string>
 </resources>

@@ -75,7 +75,13 @@ import com.kn.explorer.R
 import com.kn.explorer.ui.theme.KnColors
 import com.kn.explorer.ui.theme.knCard
 import com.kn.explorer.ui.theme.tint
+import com.kn.explorer.web.AutoStart
 import com.kn.explorer.web.WebAccess
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import java.util.Date
 
 /** Black-on-white QR code for [text]. */
@@ -139,13 +145,14 @@ fun WebAccessScreen(onBack: () -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     Text(stringResource(R.string.web_scan_hint), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(14.dp))
-                    Row(
-                        Modifier.clip(RoundedCornerShape(12.dp)).clickable { copy(context, url) }.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(url, style = MaterialTheme.typography.titleMedium, color = KnColors.Turquoise)
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Outlined.ContentCopy, stringResource(R.string.copied), tint = KnColors.Muted, modifier = Modifier.size(18.dp))
+                    val local = status.localUrl
+                    if (local != null) {
+                        Text(stringResource(R.string.web_bookmark_this), style = MaterialTheme.typography.labelMedium, color = KnColors.Muted)
+                        AddressLine(local, big = true) { copy(context, local) }
+                        Text(stringResource(R.string.web_or_ip), style = MaterialTheme.typography.labelSmall, color = KnColors.Muted)
+                        AddressLine(url, big = false) { copy(context, url) }
+                    } else {
+                        AddressLine(url, big = true) { copy(context, url) }
                     }
                     Spacer(Modifier.height(14.dp))
                     Text(stringResource(R.string.web_pin), style = MaterialTheme.typography.labelMedium, color = KnColors.Muted)
@@ -205,6 +212,10 @@ fun WebAccessScreen(onBack: () -> Unit) {
                     ) { Text(stringResource(R.string.web_start), style = MaterialTheme.typography.titleMedium) }
                 }
             }
+
+            // ---- Automatic start ----
+            Spacer(Modifier.height(16.dp))
+            AutoStartCard()
 
             // ---- How it works ----
             Spacer(Modifier.height(16.dp))
@@ -269,6 +280,99 @@ fun WebAccessScreen(onBack: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun AddressLine(text: String, big: Boolean, onCopy: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onCopy).padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text,
+            style = if (big) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodySmall,
+            color = if (big) KnColors.Turquoise else KnColors.Muted,
+        )
+        Spacer(Modifier.width(8.dp))
+        Icon(Icons.Outlined.ContentCopy, stringResource(R.string.copied), tint = KnColors.Muted, modifier = Modifier.size(if (big) 18.dp else 14.dp))
+    }
+}
+
+/** "Start automatically on Wi-Fi" + the allowed networks. */
+@Composable
+private fun AutoStartCard() {
+    val context = LocalContext.current
+    val settings by AutoStart.settings.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { AutoStart.load(context) }
+
+    // Adding the current network needs the location permission (Android rule to read Wi-Fi names)
+    val locationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val ssid = if (granted) AutoStart.currentSsid(context) else null
+        if (ssid != null) AutoStart.addNetwork(context, ssid)
+        else Toast.makeText(context, R.string.web_auto_no_ssid, Toast.LENGTH_LONG).show()
+    }
+    val addCurrent = {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            val ssid = AutoStart.currentSsid(context)
+            if (ssid != null) AutoStart.addNetwork(context, ssid)
+            else Toast.makeText(context, R.string.web_auto_no_ssid, Toast.LENGTH_LONG).show()
+        } else locationLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+
+    Column(Modifier.fillMaxWidth().knCard().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Wifi, null, tint = KnColors.Turquoise, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.web_auto_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.web_auto_sub), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted)
+            }
+            Switch(
+                checked = settings.enabled,
+                onCheckedChange = { on ->
+                    AutoStart.setEnabled(context, on)
+                    if (on && !AutoStart.isBatteryExempt(context)) {
+                        // Android only lets an app start a background service by itself when it isn't battery-optimized
+                        runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
+                            )
+                        }
+                    }
+                },
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = KnColors.Turquoise,
+                    checkedThumbColor = KnColors.Background,
+                    uncheckedTrackColor = KnColors.Track,
+                    uncheckedThumbColor = KnColors.Muted,
+                    uncheckedBorderColor = KnColors.Border,
+                ),
+            )
+        }
+        if (settings.enabled) {
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.web_auto_networks), style = MaterialTheme.typography.labelMedium, color = KnColors.Muted)
+            if (settings.networks.isEmpty()) {
+                Text(stringResource(R.string.web_auto_any), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
+            } else {
+                settings.networks.forEach { ssid ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(ssid, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { AutoStart.removeNetwork(context, ssid) }) {
+                            Icon(Icons.Outlined.Delete, stringResource(R.string.web_forget), tint = KnColors.Danger)
+                        }
+                    }
+                }
+            }
+            TextButton(onClick = addCurrent) {
+                Text(stringResource(R.string.web_auto_add_current), color = KnColors.Turquoise)
+            }
+            if (!AutoStart.isBatteryExempt(context)) {
+                Text(stringResource(R.string.web_auto_battery), style = MaterialTheme.typography.bodySmall, color = KnColors.Danger)
+            }
+            Text(stringResource(R.string.web_auto_hint), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted)
         }
     }
 }

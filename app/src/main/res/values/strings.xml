@@ -221,4 +221,15 @@
     <string name="web_clip_sent">Clipboard sent to the PC</string>
     <string name="web_clip_empty">The clipboard is empty</string>
     <string name="web_clip_received">Text from PC copied to the clipboard</string>
+
+    <string name="web_bookmark_this">Bookmark this on your PC</string>
+    <string name="web_or_ip">or by IP address</string>
+    <string name="web_auto_title">Start automatically on Wi-Fi</string>
+    <string name="web_auto_sub">Web Access turns on by itself when the phone joins the Wi-Fi, and stays on while connected</string>
+    <string name="web_auto_networks">Networks</string>
+    <string name="web_auto_any">Any Wi-Fi network</string>
+    <string name="web_auto_add_current">+ Only on the current Wi-Fi</string>
+    <string name="web_auto_no_ssid">Couldn’t read the Wi-Fi name. Allow location and make sure location is turned on.</string>
+    <string name="web_auto_battery">Battery optimization is still on for KN Explorer, so Android may block the automatic start. Turn the switch off and on again to allow it.</string>
+    <string name="web_auto_hint">On the PC, open your bookmark (for example http://kn-explorer.local:8080) and tick “Remember this PC” once: no address, no PIN, no phone in hand.</string>
 </resources>

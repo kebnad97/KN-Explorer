@@ -32,6 +32,7 @@ class WebAccessService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.kn.explorer.web.STOP"
+        const val EXTRA_AUTO = "auto"
         private const val CHANNEL = "web_access"
         private const val NOTIFICATION_ID = 8080
     }
@@ -41,6 +42,7 @@ class WebAccessService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var idleJob: Job? = null
+    private var auto = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -54,7 +56,10 @@ class WebAccessService : Service() {
             this, NOTIFICATION_ID, notification(getString(R.string.web_starting), null),
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
         )
-        if (server == null) startServer()
+        if (server == null) {
+            auto = intent?.getBooleanExtra(EXTRA_AUTO, false) == true
+            startServer()
+        }
         return START_NOT_STICKY
     }
 
@@ -83,21 +88,40 @@ class WebAccessService : Service() {
         server = s
         val url = "http://$ip:${s.listeningPort}"
         WebAccess.loadDevices(this)
-        WebAccess.setStatus(WebAccess.Status(running = true, url = url, pin = pin))
+        WebAccess.setStatus(WebAccess.Status(running = true, url = url, pin = pin, auto = auto))
         acquireLocks()
+        // Announce "kn-explorer.local" in the background (takes a second)
+        val port = s.listeningPort
+        Thread {
+            val name = LocalName.start(applicationContext, ip, port)
+            if (name != null && server === s) {
+                val local = "http://$name:$port"
+                WebAccess.setStatus(WebAccess.status.value.copy(localUrl = local))
+                getSystemService(NotificationManager::class.java)
+                    .notify(NOTIFICATION_ID, notification(local, getString(R.string.web_pin_line, pin)))
+            }
+        }.start()
         getSystemService(NotificationManager::class.java)
             .notify(NOTIFICATION_ID, notification(url, getString(R.string.web_pin_line, pin)))
         watchIdle(s)
     }
 
-    /** Stops the server after the chosen number of minutes without any request. */
+    /**
+     * Stops the server after the chosen idle time, or when the Wi-Fi changes.
+     * When it was started automatically on Wi-Fi, it stays on as long as that Wi-Fi is there.
+     */
     private fun watchIdle(s: KnWebServer) {
         idleJob?.cancel()
+        val startIp = WebAccess.localIp()
         idleJob = scope.launch {
             while (isActive) {
                 delay(30_000)
+                if (WebAccess.localIp() != startIp) {
+                    stopSelf()
+                    break
+                }
                 val minutes = WebAccess.idleMinutes(this@WebAccessService)
-                if (minutes > 0 && System.currentTimeMillis() - s.lastActivity > minutes * 60_000L) {
+                if (!auto && minutes > 0 && System.currentTimeMillis() - s.lastActivity > minutes * 60_000L) {
                     stopSelf()
                     break
                 }
@@ -116,6 +140,7 @@ class WebAccessService : Service() {
     override fun onDestroy() {
         idleJob?.cancel()
         scope.cancel()
+        LocalName.stop()
         runCatching { server?.stop() }
         server = null
         runCatching { if (wifiLock?.isHeld == true) wifiLock?.release() }

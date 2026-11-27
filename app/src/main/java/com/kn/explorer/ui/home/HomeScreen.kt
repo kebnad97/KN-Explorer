@@ -207,7 +207,7 @@ fun HomeScreen(
             val startWeb = rememberWebAccessStarter()
             WebAccessCard(
                 running = web.running,
-                url = web.url,
+                url = web.localUrl ?: web.url,
                 pin = web.pin,
                 onOpen = onOpenWebAccess,
                 onToggle = { on -> if (on) startWeb() else WebAccess.stop(context) },

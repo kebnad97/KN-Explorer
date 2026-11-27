@@ -6,6 +6,12 @@ import coil.ImageLoaderFactory
 import coil.decode.VideoFrameDecoder
 
 class KnApplication : Application(), ImageLoaderFactory {
+    override fun onCreate() {
+        super.onCreate()
+        // Keep the "start Web Access on Wi-Fi" watcher registered
+        com.kn.explorer.web.AutoStart.sync(this)
+    }
+
     override fun newImageLoader(): ImageLoader =
         ImageLoader.Builder(this)
             .components { add(VideoFrameDecoder.Factory()) }
