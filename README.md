@@ -14,6 +14,6 @@ Inspired by FX File Explorer. Dark theme, turquoise accent (`#40E0D0`). English 
 4. ✅ Categories, search, bookmarks
 5. ✅ Split-screen, tabs
 6. ✅ Archives (ZIP, 7z, TAR, RAR)
-7. APK extractor
+7. ✅ APK extractor
 8. Web Access (Wi-Fi)
 9. Viewers, editor, settings, signed release

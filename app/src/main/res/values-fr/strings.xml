@@ -165,4 +165,30 @@
     <string name="archive_extracted">%1$d fichier(s) extrait(s)</string>
     <string name="extract_here">Extraire ici</string>
     <string name="extract_to_folder">Extraire dans un dossier</string>
+
+    <plurals name="apps_count">
+        <item quantity="one">%d appli</item>
+        <item quantity="many">%d applis</item>
+        <item quantity="other">%d applis</item>
+    </plurals>
+    <string name="apps_user">Applis utilisateur</string>
+    <string name="apps_system">Applis système</string>
+    <string name="apps_all">Toutes</string>
+    <string name="apps_sort_installed">Date d’installation</string>
+    <string name="apps_sort_updated">Date de mise à jour</string>
+    <string name="apps_search_hint">Rechercher une appli ou un package</string>
+    <string name="extract_apk">Extraire l’APK</string>
+    <string name="op_extracting_apk">Extraction de l’APK…</string>
+    <string name="apk_saved">%1$d APK enregistré(s) dans KN Explorer/APKs</string>
+    <string name="apk_folder_hint">Ouvrir le dossier KN Explorer/APKs</string>
+    <string name="app_version">Version</string>
+    <string name="app_installed">Installée</string>
+    <string name="app_updated">Mise à jour</string>
+    <string name="app_sdk">SDK Android</string>
+    <string name="app_type">Type</string>
+    <string name="app_split">appli fractionnée, %1$d parties (enregistrée en .apks)</string>
+    <string name="app_open">Ouvrir</string>
+    <string name="app_info">Infos appli</string>
+    <string name="app_uninstall">Désinstaller</string>
+    <string name="app_no_launch">Cette appli n’a pas d’écran à ouvrir</string>
 </resources>

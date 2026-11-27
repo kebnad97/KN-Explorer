@@ -163,4 +163,29 @@
     <string name="archive_extracted">Extracted %1$d file(s)</string>
     <string name="extract_here">Extract here</string>
     <string name="extract_to_folder">Extract to folder</string>
+
+    <plurals name="apps_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <string name="apps_user">User apps</string>
+    <string name="apps_system">System apps</string>
+    <string name="apps_all">All</string>
+    <string name="apps_sort_installed">Install date</string>
+    <string name="apps_sort_updated">Update date</string>
+    <string name="apps_search_hint">Search apps or package names</string>
+    <string name="extract_apk">Extract APK</string>
+    <string name="op_extracting_apk">Extracting APK…</string>
+    <string name="apk_saved">Saved %1$d APK(s) to KN Explorer/APKs</string>
+    <string name="apk_folder_hint">Open the KN Explorer/APKs folder</string>
+    <string name="app_version">Version</string>
+    <string name="app_installed">Installed</string>
+    <string name="app_updated">Updated</string>
+    <string name="app_sdk">Android SDK</string>
+    <string name="app_type">Type</string>
+    <string name="app_split">split app, %1$d parts (saved as .apks)</string>
+    <string name="app_open">Open</string>
+    <string name="app_info">App info</string>
+    <string name="app_uninstall">Uninstall</string>
+    <string name="app_no_launch">This app has no screen to open</string>
 </resources>

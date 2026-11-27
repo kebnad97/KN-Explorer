@@ -123,6 +123,7 @@ fun HomeScreen(
     onOpenBin: () -> Unit,
     onOpenCategory: (Category) -> Unit,
     onSearch: () -> Unit,
+    onOpenApps: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -192,7 +193,7 @@ fun HomeScreen(
                                     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                                 )
                                 Tile.BIN -> onOpenBin()
-                                Tile.APPS -> comingSoon(7)
+                                Tile.APPS -> onOpenApps()
                             }
                         }
                     }

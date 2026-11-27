@@ -35,6 +35,7 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.kn.explorer.data.Category
 import androidx.compose.runtime.CompositionLocalProvider
+import com.kn.explorer.ui.apps.AppsScreen
 import com.kn.explorer.ui.archive.ArchiveScreen
 import com.kn.explorer.ui.archive.LocalArchiveOpener
 import com.kn.explorer.ui.bin.BinScreen
@@ -116,12 +117,13 @@ fun KnApp() {
                     onOpenBin = { nav.navigate("bin") },
                     onOpenCategory = { nav.navigate("category/${it.name}") },
                     onSearch = { nav.navigate("search") },
+                    onOpenApps = { goTo(Tab.Apps.route) },
                 )
             }
             composable(Tab.Files.route) {
                 FilesScreen(owner, tabsVm, onSearch = { folder -> nav.navigate("search?dir=${Uri.encode(folder.absolutePath)}") })
             }
-            composable(Tab.Apps.route) { ComingSoonScreen(Icons.Outlined.Android, phase = 7) }
+            composable(Tab.Apps.route) { AppsScreen(onOpenFolder = openFolder) }
             composable(Tab.Settings.route) { SettingsScreen() }
             composable("bin") { BinScreen(onBack = { nav.popBackStack() }) }
             composable(
