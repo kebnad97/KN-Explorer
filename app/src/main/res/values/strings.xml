@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KN Explorer</string>
+
+    <string name="nav_home">Home</string>
+    <string name="nav_files">Files</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="perm_title">Allow file access</string>
+    <string name="perm_body">KN Explorer needs access to all files to browse, copy, extract and share them. Your files never leave your phone unless you turn on Web Access.</string>
+    <string name="perm_button">Grant access</string>
+    <string name="perm_hint">On the next screen, turn on “Allow access to manage all files”, then come back.</string>
+
+    <string name="storage_internal">Internal storage</string>
+    <string name="storage_used">%1$s / %2$s</string>
+    <string name="storage_free">%1$s free</string>
+
+    <string name="cat_images">Images</string>
+    <string name="cat_videos">Videos</string>
+    <string name="cat_audio">Audio</string>
+    <string name="cat_docs">Docs</string>
+    <string name="cat_downloads">Downloads</string>
+    <string name="cat_archives">Archives</string>
+    <string name="cat_apps">Apps</string>
+    <string name="cat_bin">Bin</string>
+
+    <string name="web_access">Web Access</string>
+    <string name="web_access_sub">Share files with your PC over Wi-Fi</string>
+    <string name="recent">Recent</string>
+    <string name="recent_empty">Files you open will show up here.</string>
+
+    <string name="search">Search</string>
+    <string name="more">More options</string>
+    <string name="coming_soon">Coming in phase %1$d</string>
+
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="lang_en">English</string>
+    <string name="lang_fr">Français</string>
+
+    <string name="storage_root">Storage</string>
+    <string name="empty_folder">This folder is empty</string>
+    <string name="open_with">Open with</string>
+    <string name="no_app">No app can open this file</string>
+    <string name="view_toggle">Switch list / grid</string>
+    <string name="refresh">Refresh</string>
+    <string name="show_hidden">Show hidden files</string>
+    <string name="folders_first">Folders first</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_size">Size</string>
+    <string name="sort_date">Date</string>
+    <string name="sort_type">Type</string>
+    <string name="sort_ascending">Ascending</string>
+    <string name="sort_descending">Descending</string>
+    <string name="sort_folder_hint">Each folder remembers its own sort.</string>
+    <string name="sort_apply_all">Apply to all folders</string>
+    <plurals name="items_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+
+    <string name="n_selected">%1$d selected</string>
+    <string name="select_all">Select all</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="copied">Copied</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_move">Move</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_share">Share</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_info">Info</string>
+    <string name="action_paste">Paste</string>
+    <string name="action_properties">Properties</string>
+    <string name="new_folder">New folder</string>
+    <string name="new_folder_default">New folder</string>
+    <string name="share_no_folders">Folders can’t be shared. Zip them first (phase 6).</string>
+    <plurals name="paste_copy_hint">
+        <item quantity="one">Copy %d item here</item>
+        <item quantity="other">Copy %d items here</item>
+    </plurals>
+    <plurals name="paste_move_hint">
+        <item quantity="one">Move %d item here</item>
+        <item quantity="other">Move %d items here</item>
+    </plurals>
+    <string name="op_copying">Copying…</string>
+    <string name="op_moving">Moving…</string>
+    <string name="op_deleting">Deleting…</string>
+    <string name="op_done">Done: %1$d item(s)</string>
+    <string name="op_failed">%1$d item(s) failed</string>
+    <string name="delete_title_bin">Move %1$d item(s) to the Bin?</string>
+    <string name="delete_title_forever">Delete %1$d item(s) forever?</string>
+    <string name="delete_permanently">Delete permanently (skip the Bin)</string>
+    <string name="err_name_empty">Enter a name</string>
+    <string name="err_name_invalid">This name isn’t allowed</string>
+    <string name="err_name_exists">That name is already taken</string>
+    <string name="prop_name">Name</string>
+    <string name="prop_location">Location</string>
+    <string name="prop_type">Type</string>
+    <string name="prop_folder">Folder</string>
+    <string name="prop_modified">Modified</string>
+    <string name="prop_size">Size</string>
+    <string name="prop_selection">Selection</string>
+    <string name="prop_n_items">%1$d items</string>
+    <string name="prop_contains">Contains</string>
+    <string name="prop_contains_value">%1$d files, %2$d folders</string>
+    <string name="prop_calculate">Tap to calculate</string>
+    <string name="bin_hint">Items are deleted forever after 30 days.</string>
+    <string name="bin_is_empty">The Bin is empty</string>
+    <string name="bin_empty_action">Empty</string>
+    <string name="bin_empty_confirm">Delete everything in the Bin forever?</string>
+    <string name="bin_restore">Restore</string>
+    <string name="bin_delete_forever">Delete forever</string>
+    <string name="bin_restored">Restored: %1$d item(s)</string>
+
+    <string name="show_in_folder">Show in folder</string>
+    <string name="move_to_bin">Move to Bin</string>
+    <plurals name="files_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <string name="category_empty">Nothing here yet</string>
+    <string name="search_hint">Search files and folders</string>
+    <string name="search_this_folder">In “%1$s”</string>
+    <string name="search_all">All storage</string>
+    <string name="search_no_results">No results</string>
+    <string name="bookmarks">Bookmarks</string>
+    <string name="bookmark_folder">Bookmark this folder</string>
+    <string name="bookmark_removed">Bookmark removed</string>
+    <string name="clear">Clear</string>
+
+    <string name="categories">Categories</string>
+    <string name="recent_files">Recent files</string>
+    <string name="view_all">View all</string>
+    <string name="show_less">Show less</string>
+    <string name="manage">Manage</string>
+    <string name="legend_apps">Apps</string>
+    <string name="legend_media">Media</string>
+    <string name="legend_other">Other</string>
+    <string name="legend_free">Free space</string>
+    <string name="storage_available">%1$s available</string>
+    <string name="action_zip">Zip</string>
+    <string name="grid_view">Grid view</string>
+</resources>

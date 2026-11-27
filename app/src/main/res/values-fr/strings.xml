@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">Accueil</string>
+    <string name="nav_files">Fichiers</string>
+    <string name="nav_apps">Applis</string>
+    <string name="nav_settings">Réglages</string>
+
+    <string name="perm_title">Autoriser l’accès aux fichiers</string>
+    <string name="perm_body">KN Explorer a besoin d’accéder à tous les fichiers pour les parcourir, copier, extraire et partager. Vos fichiers ne quittent jamais le téléphone, sauf si vous activez l’Accès Web.</string>
+    <string name="perm_button">Autoriser l’accès</string>
+    <string name="perm_hint">Sur l’écran suivant, activez « Autoriser la gestion de tous les fichiers », puis revenez.</string>
+
+    <string name="storage_internal">Stockage interne</string>
+    <string name="storage_used">%1$s / %2$s</string>
+    <string name="storage_free">%1$s libres</string>
+
+    <string name="cat_images">Images</string>
+    <string name="cat_videos">Vidéos</string>
+    <string name="cat_audio">Audio</string>
+    <string name="cat_docs">Docs</string>
+    <string name="cat_downloads">Téléchargements</string>
+    <string name="cat_archives">Archives</string>
+    <string name="cat_apps">Applis</string>
+    <string name="cat_bin">Corbeille</string>
+
+    <string name="web_access">Accès Web</string>
+    <string name="web_access_sub">Partagez vos fichiers avec le PC en Wi-Fi</string>
+    <string name="recent">Récents</string>
+    <string name="recent_empty">Les fichiers ouverts apparaîtront ici.</string>
+
+    <string name="search">Rechercher</string>
+    <string name="more">Plus d’options</string>
+    <string name="coming_soon">Disponible en phase %1$d</string>
+
+    <string name="settings_language">Langue</string>
+    <string name="settings_language_system">Langue du système</string>
+    <string name="settings_about">À propos</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="lang_en">English</string>
+    <string name="lang_fr">Français</string>
+
+    <string name="storage_root">Stockage</string>
+    <string name="empty_folder">Ce dossier est vide</string>
+    <string name="open_with">Ouvrir avec</string>
+    <string name="no_app">Aucune appli ne peut ouvrir ce fichier</string>
+    <string name="view_toggle">Basculer liste / grille</string>
+    <string name="refresh">Actualiser</string>
+    <string name="show_hidden">Afficher les fichiers cachés</string>
+    <string name="folders_first">Dossiers en premier</string>
+    <string name="sort_by">Trier par</string>
+    <string name="sort_name">Nom</string>
+    <string name="sort_size">Taille</string>
+    <string name="sort_date">Date</string>
+    <string name="sort_type">Type</string>
+    <string name="sort_ascending">Croissant</string>
+    <string name="sort_descending">Décroissant</string>
+    <string name="sort_folder_hint">Chaque dossier garde son propre tri.</string>
+    <string name="sort_apply_all">Appliquer à tous les dossiers</string>
+    <plurals name="items_count">
+        <item quantity="one">%d élément</item>
+        <item quantity="many">%d éléments</item>
+        <item quantity="other">%d éléments</item>
+    </plurals>
+
+    <string name="n_selected">%1$d sélectionné(s)</string>
+    <string name="select_all">Tout sélectionner</string>
+    <string name="cancel">Annuler</string>
+    <string name="ok">OK</string>
+    <string name="copied">Copié</string>
+    <string name="action_copy">Copier</string>
+    <string name="action_move">Déplacer</string>
+    <string name="action_rename">Renommer</string>
+    <string name="action_share">Partager</string>
+    <string name="action_delete">Supprimer</string>
+    <string name="action_info">Infos</string>
+    <string name="action_paste">Coller</string>
+    <string name="action_properties">Propriétés</string>
+    <string name="new_folder">Nouveau dossier</string>
+    <string name="new_folder_default">Nouveau dossier</string>
+    <string name="share_no_folders">Les dossiers ne peuvent pas être partagés. Compressez-les d’abord (phase 6).</string>
+    <plurals name="paste_copy_hint">
+        <item quantity="one">Copier %d élément ici</item>
+        <item quantity="many">Copier %d éléments ici</item>
+        <item quantity="other">Copier %d éléments ici</item>
+    </plurals>
+    <plurals name="paste_move_hint">
+        <item quantity="one">Déplacer %d élément ici</item>
+        <item quantity="many">Déplacer %d éléments ici</item>
+        <item quantity="other">Déplacer %d éléments ici</item>
+    </plurals>
+    <string name="op_copying">Copie…</string>
+    <string name="op_moving">Déplacement…</string>
+    <string name="op_deleting">Suppression…</string>
+    <string name="op_done">Terminé : %1$d élément(s)</string>
+    <string name="op_failed">Échec : %1$d élément(s)</string>
+    <string name="delete_title_bin">Mettre %1$d élément(s) à la corbeille ?</string>
+    <string name="delete_title_forever">Supprimer définitivement %1$d élément(s) ?</string>
+    <string name="delete_permanently">Supprimer définitivement (sans corbeille)</string>
+    <string name="err_name_empty">Saisissez un nom</string>
+    <string name="err_name_invalid">Ce nom n’est pas autorisé</string>
+    <string name="err_name_exists">Ce nom existe déjà</string>
+    <string name="prop_name">Nom</string>
+    <string name="prop_location">Emplacement</string>
+    <string name="prop_type">Type</string>
+    <string name="prop_folder">Dossier</string>
+    <string name="prop_modified">Modifié</string>
+    <string name="prop_size">Taille</string>
+    <string name="prop_selection">Sélection</string>
+    <string name="prop_n_items">%1$d éléments</string>
+    <string name="prop_contains">Contient</string>
+    <string name="prop_contains_value">%1$d fichiers, %2$d dossiers</string>
+    <string name="prop_calculate">Appuyer pour calculer</string>
+    <string name="bin_hint">Les éléments sont supprimés définitivement après 30 jours.</string>
+    <string name="bin_is_empty">La corbeille est vide</string>
+    <string name="bin_empty_action">Vider</string>
+    <string name="bin_empty_confirm">Supprimer définitivement tout le contenu de la corbeille ?</string>
+    <string name="bin_restore">Restaurer</string>
+    <string name="bin_delete_forever">Supprimer définitivement</string>
+    <string name="bin_restored">Restauré(s) : %1$d élément(s)</string>
+
+    <string name="show_in_folder">Afficher dans le dossier</string>
+    <string name="move_to_bin">Mettre à la corbeille</string>
+    <plurals name="files_count">
+        <item quantity="one">%d fichier</item>
+        <item quantity="many">%d fichiers</item>
+        <item quantity="other">%d fichiers</item>
+    </plurals>
+    <string name="category_empty">Rien ici pour l’instant</string>
+    <string name="search_hint">Rechercher fichiers et dossiers</string>
+    <string name="search_this_folder">Dans « %1$s »</string>
+    <string name="search_all">Tout le stockage</string>
+    <string name="search_no_results">Aucun résultat</string>
+    <string name="bookmarks">Favoris</string>
+    <string name="bookmark_folder">Ajouter ce dossier aux favoris</string>
+    <string name="bookmark_removed">Favori supprimé</string>
+    <string name="clear">Effacer</string>
+
+    <string name="categories">Catégories</string>
+    <string name="recent_files">Fichiers récents</string>
+    <string name="view_all">Tout voir</string>
+    <string name="show_less">Voir moins</string>
+    <string name="manage">Gérer</string>
+    <string name="legend_apps">Applis</string>
+    <string name="legend_media">Médias</string>
+    <string name="legend_other">Autres</string>
+    <string name="legend_free">Espace libre</string>
+    <string name="storage_available">%1$s disponibles</string>
+    <string name="action_zip">Zip</string>
+    <string name="grid_view">Vue en grille</string>
+</resources>

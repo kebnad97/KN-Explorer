@@ -1,0 +1,136 @@
+package com.kn.explorer.ui
+
+import androidx.annotation.StringRes
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Android
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.kn.explorer.R
+import androidx.lifecycle.viewmodel.compose.viewModel
+import android.net.Uri
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import com.kn.explorer.data.Category
+import com.kn.explorer.ui.bin.BinScreen
+import com.kn.explorer.ui.lists.CategoryScreen
+import com.kn.explorer.ui.lists.SearchScreen
+import java.io.File
+import com.kn.explorer.ui.browser.BrowserScreen
+import com.kn.explorer.ui.browser.BrowserViewModel
+import com.kn.explorer.ui.common.ComingSoonScreen
+import com.kn.explorer.ui.home.HomeScreen
+import com.kn.explorer.ui.settings.SettingsScreen
+import com.kn.explorer.ui.theme.KnColors
+
+private enum class Tab(val route: String, @StringRes val label: Int, val icon: ImageVector) {
+    Home("home", R.string.nav_home, Icons.Outlined.Home),
+    Files("files", R.string.nav_files, Icons.Outlined.Folder),
+    Apps("apps", R.string.nav_apps, Icons.Outlined.Apps),
+    Settings("settings", R.string.nav_settings, Icons.Outlined.Settings),
+}
+
+@Composable
+fun KnApp() {
+    val nav = rememberNavController()
+    val backStack by nav.currentBackStackEntryAsState()
+    val current = backStack?.destination?.route
+    // Activity-scoped so the browser keeps its folder when switching tabs
+    val browserVm: BrowserViewModel = viewModel()
+
+    fun goTo(route: String) {
+        nav.navigate(route) {
+            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    val openFolder: (File) -> Unit = { folder ->
+        browserVm.open(folder)
+        goTo(Tab.Files.route)
+    }
+
+    Scaffold(
+        containerColor = KnColors.Background,
+        bottomBar = {
+            NavigationBar(containerColor = KnColors.TopBar, tonalElevation = 0.dp) {
+                Tab.entries.forEach { tab ->
+                    NavigationBarItem(
+                        selected = current == tab.route,
+                        onClick = { goTo(tab.route) },
+                        icon = { Icon(tab.icon, null) },
+                        label = { Text(stringResource(tab.label)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = KnColors.Turquoise,
+                            selectedTextColor = KnColors.Text,
+                            indicatorColor = KnColors.TurquoiseDim,
+                            unselectedIconColor = KnColors.Text,
+                            unselectedTextColor = KnColors.Text,
+                        ),
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = nav,
+            startDestination = Tab.Home.route,
+            modifier = Modifier.padding(padding),
+            enterTransition = { fadeIn(tween(220)) },
+            exitTransition = { fadeOut(tween(180)) },
+        ) {
+            composable(Tab.Home.route) {
+                HomeScreen(
+                    onOpenFolder = openFolder,
+                    onOpenBin = { nav.navigate("bin") },
+                    onOpenCategory = { nav.navigate("category/${it.name}") },
+                    onSearch = { nav.navigate("search") },
+                )
+            }
+            composable(Tab.Files.route) {
+                BrowserScreen(browserVm, onSearch = { folder -> nav.navigate("search?dir=${Uri.encode(folder.absolutePath)}") })
+            }
+            composable(Tab.Apps.route) { ComingSoonScreen(Icons.Outlined.Android, phase = 7) }
+            composable(Tab.Settings.route) { SettingsScreen() }
+            composable("bin") { BinScreen(onBack = { nav.popBackStack() }) }
+            composable("category/{kind}") { entry ->
+                val kind = runCatching { Category.valueOf(entry.arguments?.getString("kind") ?: "") }.getOrNull()
+                if (kind != null) {
+                    CategoryScreen(kind, onBack = { nav.popBackStack() }, onOpenFolder = openFolder)
+                }
+            }
+            composable(
+                "search?dir={dir}",
+                arguments = listOf(navArgument("dir") { type = NavType.StringType; nullable = true; defaultValue = null }),
+            ) { entry ->
+                SearchScreen(
+                    folder = entry.arguments?.getString("dir"),
+                    onBack = { nav.popBackStack() },
+                    onOpenFolder = openFolder,
+                )
+            }
+        }
+    }
+}
