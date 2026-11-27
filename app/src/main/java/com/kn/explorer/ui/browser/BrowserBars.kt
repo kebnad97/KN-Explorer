@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.MoreVert
@@ -59,6 +60,7 @@ fun SelectionTopBar(
     onSelectAll: () -> Unit,
     onRename: () -> Unit,
     onInfo: () -> Unit,
+    onSendToPc: (() -> Unit)? = null,
 ) {
     var menu by remember { mutableStateOf(false) }
     Row(
@@ -89,6 +91,13 @@ fun SelectionTopBar(
                     leadingIcon = { Icon(Icons.Outlined.Info, null) },
                     onClick = { menu = false; onInfo() },
                 )
+                if (onSendToPc != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.web_send_to_pc)) },
+                        leadingIcon = { Icon(Icons.Outlined.Computer, null, tint = KnColors.Turquoise) },
+                        onClick = { menu = false; onSendToPc() },
+                    )
+                }
             }
         }
     }

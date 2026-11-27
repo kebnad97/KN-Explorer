@@ -214,4 +214,11 @@
     <string name="web_forget">Forget</string>
     <string name="web_forget_all">Forget all</string>
     <string name="cat_apks">APK files</string>
+
+    <string name="web_send_to_pc">Send to PC</string>
+    <string name="web_sent_to_pc">Sent to the open browser</string>
+    <string name="web_clip_send">Send phone clipboard to PC</string>
+    <string name="web_clip_sent">Clipboard sent to the PC</string>
+    <string name="web_clip_empty">The clipboard is empty</string>
+    <string name="web_clip_received">Text from PC copied to the clipboard</string>
 </resources>

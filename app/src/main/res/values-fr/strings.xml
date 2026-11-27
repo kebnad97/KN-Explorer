@@ -217,4 +217,11 @@
     <string name="web_forget">Oublier</string>
     <string name="web_forget_all">Tout oublier</string>
     <string name="cat_apks">Fichiers APK</string>
+
+    <string name="web_send_to_pc">Envoyer au PC</string>
+    <string name="web_sent_to_pc">Envoyé au navigateur ouvert</string>
+    <string name="web_clip_send">Envoyer le presse-papiers au PC</string>
+    <string name="web_clip_sent">Presse-papiers envoyé au PC</string>
+    <string name="web_clip_empty">Le presse-papiers est vide</string>
+    <string name="web_clip_received">Texte du PC copié dans le presse-papiers</string>
 </resources>

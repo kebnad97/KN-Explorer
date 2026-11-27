@@ -33,6 +33,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ContentPaste
+import com.kn.explorer.web.LiveHub
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Timer
@@ -155,6 +157,26 @@ fun WebAccessScreen(onBack: () -> Unit) {
                         letterSpacing = 4.sp,
                     )
                     Spacer(Modifier.height(16.dp))
+                    OutlinedButton(
+                        onClick = {
+                            // The app is on screen here, so Android lets us read the clipboard
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            val text = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
+                            if (text.isNullOrEmpty()) {
+                                Toast.makeText(context, R.string.web_clip_empty, Toast.LENGTH_SHORT).show()
+                            } else {
+                                LiveHub.sendClipboard(text)
+                                Toast.makeText(context, R.string.web_clip_sent, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Icon(Icons.Outlined.ContentPaste, null, tint = KnColors.Turquoise)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.web_clip_send), color = KnColors.Text)
+                    }
+                    Spacer(Modifier.height(8.dp))
                     OutlinedButton(
                         onClick = { WebAccess.stop(context) },
                         modifier = Modifier.fillMaxWidth().height(48.dp),

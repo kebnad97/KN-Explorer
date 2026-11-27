@@ -2,7 +2,20 @@ package com.kn.explorer.web
 
 import android.content.Context
 import android.os.Environment
+import com.kn.explorer.data.ArchiveFormat
+import com.kn.explorer.data.Archives
 import com.kn.explorer.data.Category
+import com.kn.explorer.data.PasswordRequired
+import com.kn.explorer.data.UnsupportedArchive
+import com.kn.explorer.data.WrongPassword
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import java.io.BufferedOutputStream
+import java.util.zip.Deflater
 import com.kn.explorer.data.FileOps
 import com.kn.explorer.data.UserStore
 import kotlinx.coroutines.flow.first
@@ -36,11 +49,36 @@ class KnWebServer(private val context: Context, port: Int, private val pin: Stri
 
     private val root: File = Environment.getExternalStorageDirectory().canonicalFile
     private val thumbs = Thumbnails(context)
+    private val precompressed = setOf(
+        "jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "mp4", "mkv", "webm", "mov", "avi", "3gp", "m4v",
+        "mp3", "m4a", "aac", "ogg", "opus", "flac", "zip", "rar", "7z", "gz", "xz", "bz2", "apk", "apks", "pdf", "docx", "xlsx", "pptx",
+    )
     private val sessions: MutableSet<String> = ConcurrentHashMap.newKeySet()
     /** ip → (wrong attempts, blocked until) */
     private val failures = ConcurrentHashMap<String, Pair<Int, Long>>()
 
     private class HttpError(val status: Response.Status, message: String) : Exception(message)
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    init {
+        // Anything changed inside KN Explorer (copy, delete, extract…) → tell the browsers
+        scope.launch {
+            SharedState.changes.drop(1).collect {
+                LiveHub.broadcast(JSONObject().put("type", "changed"))
+            }
+        }
+    }
+
+    /** Never gzip the live event stream (it would hold events back). */
+    override fun useGzipWhenAccepted(r: Response): Boolean =
+        r.mimeType?.startsWith("text/event-stream") != true && super.useGzipWhenAccepted(r)
+
+    override fun stop() {
+        scope.cancel()
+        LiveHub.closeAll()
+        super.stop()
+    }
 
     override fun serve(session: IHTTPSession): Response {
         lastActivity = System.currentTimeMillis()
@@ -79,6 +117,16 @@ class KnWebServer(private val context: Context, port: Int, private val pin: Stri
                     "/api/category" -> category(s)
                     "/api/places" -> places()
                     "/api/size" -> size(s)
+                    "/api/chunk" -> chunk(s)
+                    "/api/chunks" -> chunkStatus(s)
+                    "/api/chunk-done" -> chunkDone(s)
+                    "/api/events" -> events(s)
+                    "/api/clipboard" -> clipboard(s)
+                    "/api/bin" -> binList()
+                    "/api/bin-restore" -> binRestore(s)
+                    "/api/bin-delete" -> binDelete(s)
+                    "/api/extract" -> extract(s)
+                    "/api/compress" -> compress(s)
                     else -> throw HttpError(Response.Status.NOT_FOUND, "not found")
                 }
             }
@@ -246,12 +294,14 @@ class KnWebServer(private val context: Context, port: Int, private val pin: Stri
         val output = PipedOutputStream(input)
         Thread {
             runCatching {
-                ZipOutputStream(output).use { zos ->
+                ZipOutputStream(BufferedOutputStream(output, 256 * 1024)).use { zos ->
                     fun add(f: File, entry: String) {
                         if (f.isDirectory) {
                             zos.putNextEntry(ZipEntry("$entry/")); zos.closeEntry()
                             f.listFiles()?.forEach { add(it, "$entry/${it.name}") }
                         } else {
+                            // Photos, videos and archives are already compressed: just store them (much faster)
+                            zos.setLevel(if (f.extension.lowercase() in precompressed) Deflater.NO_COMPRESSION else Deflater.BEST_SPEED)
                             zos.putNextEntry(ZipEntry(entry).apply { time = f.lastModified() })
                             f.inputStream().use { it.copyTo(zos, 64 * 1024) }
                             zos.closeEntry()
@@ -391,6 +441,9 @@ class KnWebServer(private val context: Context, port: Int, private val pin: Stri
             val f = File(root, dir)
             if (f.isDirectory) arr.put(JSONObject().put("key", key).put("name", f.name).put("path", relPath(f)))
         }
+        listOf("DCIM/Screenshots", "Pictures/Screenshots").map { File(root, it) }.firstOrNull { it.isDirectory }?.let {
+            arr.put(JSONObject().put("key", "screenshots").put("name", it.name).put("path", relPath(it)))
+        }
         val bookmarks = JSONArray()
         runBlocking { UserStore.bookmarks(context).first() }.map { File(it) }
             .filter { it.isDirectory && it.canonicalPath.startsWith(root.path) }
@@ -405,6 +458,163 @@ class KnWebServer(private val context: Context, port: Int, private val pin: Stri
         val f = resolve(param(s, "path"))
         val m = runBlocking { FileOps.measure(listOf(f)) }
         return json(Response.Status.OK, JSONObject().put("bytes", m.bytes).put("files", m.files).put("folders", (m.folders - 1).coerceAtLeast(0)))
+    }
+
+    // ---------------------------------------------------- resumable uploads
+    // Big files arrive in fixed-size chunks (several at once). A hidden ".id.knpart" file collects them and
+    // ".id.knidx" lists the chunks received, so an interrupted upload continues where it stopped.
+
+    private fun uploadId(s: IHTTPSession): String =
+        (param(s, "id") ?: throw HttpError(Response.Status.BAD_REQUEST, "id")).filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(80)
+
+    private fun uploadTarget(s: IHTTPSession): File {
+        val dir = resolve(param(s, "dir"))
+        val relName = (param(s, "name") ?: throw HttpError(Response.Status.BAD_REQUEST, "name")).replace('\\', '/').trimStart('/')
+        return resolve(relPath(dir) + "/" + relName)
+    }
+
+    private fun partFiles(target: File, id: String): Pair<File, File> {
+        val parent = target.parentFile ?: root
+        return File(parent, ".$id.knpart") to File(parent, ".$id.knidx")
+    }
+
+    private val chunkLocks = ConcurrentHashMap<String, Any>()
+
+    private fun chunk(s: IHTTPSession): Response {
+        if (s.method != Method.POST) throw HttpError(Response.Status.BAD_REQUEST, "POST only")
+        val id = uploadId(s)
+        val target = uploadTarget(s)
+        val index = param(s, "index")?.toLongOrNull() ?: throw HttpError(Response.Status.BAD_REQUEST, "index")
+        val chunkSize = param(s, "chunk")?.toLongOrNull() ?: throw HttpError(Response.Status.BAD_REQUEST, "chunk")
+        val len = s.headers["content-length"]?.toLongOrNull() ?: throw HttpError(Response.Status.BAD_REQUEST, "length")
+        target.parentFile?.mkdirs()
+        val (part, idx) = partFiles(target, id)
+        java.io.RandomAccessFile(part, "rw").use { raf ->
+            raf.seek(index * chunkSize)
+            val buf = ByteArray(64 * 1024)
+            var left = len
+            while (left > 0) {
+                val n = s.inputStream.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
+                if (n < 0) throw HttpError(Response.Status.BAD_REQUEST, "incomplete")
+                raf.write(buf, 0, n)
+                left -= n
+                lastActivity = System.currentTimeMillis()
+            }
+        }
+        synchronized(chunkLocks.getOrPut(id) { Any() }) { idx.appendText("$index\n") }
+        return json(Response.Status.OK, JSONObject().put("ok", true))
+    }
+
+    private fun receivedChunks(idx: File): Set<Long> =
+        if (idx.isFile) idx.readLines().mapNotNull { it.trim().toLongOrNull() }.toSet() else emptySet()
+
+    private fun chunkStatus(s: IHTTPSession): Response {
+        val (_, idx) = partFiles(uploadTarget(s), uploadId(s))
+        val arr = JSONArray()
+        receivedChunks(idx).sorted().forEach { arr.put(it) }
+        return json(Response.Status.OK, JSONObject().put("done", arr))
+    }
+
+    private fun chunkDone(s: IHTTPSession): Response {
+        val id = uploadId(s)
+        val target = uploadTarget(s)
+        val size = param(s, "size")?.toLongOrNull() ?: throw HttpError(Response.Status.BAD_REQUEST, "size")
+        val chunkSize = param(s, "chunk")?.toLongOrNull() ?: throw HttpError(Response.Status.BAD_REQUEST, "chunk")
+        val (part, idx) = partFiles(target, id)
+        val expected = (size + chunkSize - 1) / chunkSize
+        if (!part.isFile || receivedChunks(idx).size.toLong() < expected) throw HttpError(Response.Status.BAD_REQUEST, "missing chunks")
+        java.io.RandomAccessFile(part, "rw").use { it.setLength(size) }
+        val final = FileOps.uniqueTarget(target.parentFile ?: root, target.name, false)
+        if (!part.renameTo(final)) throw HttpError(Response.Status.INTERNAL_ERROR, "rename")
+        idx.delete()
+        chunkLocks.remove(id)
+        changed(final.absolutePath)
+        return json(Response.Status.OK, fileJson(final))
+    }
+
+    // ---------------------------------------------------------- live events
+
+    private fun events(s: IHTTPSession): Response {
+        val watch = param(s, "path")?.let { runCatching { resolve(it) }.getOrNull() }
+        val r = newChunkedResponse(Response.Status.OK, "text/event-stream", LiveHub.open(watch))
+        r.addHeader("Cache-Control", "no-cache")
+        r.addHeader("X-Accel-Buffering", "no")
+        return r
+    }
+
+    /** GET: last text sent from the phone. POST: put text on the phone's clipboard. */
+    private fun clipboard(s: IHTTPSession): Response {
+        if (s.method == Method.POST) {
+            val text = body(s, 1024 * 1024)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("KN Explorer", text))
+                android.widget.Toast.makeText(context, com.kn.explorer.R.string.web_clip_received, android.widget.Toast.LENGTH_SHORT).show()
+            }
+            return json(Response.Status.OK, JSONObject().put("ok", true))
+        }
+        return json(Response.Status.OK, JSONObject().put("text", LiveHub.lastPhoneClip ?: JSONObject.NULL))
+    }
+
+    // ------------------------------------------------------------------- bin
+
+    private fun binList(): Response {
+        val arr = JSONArray()
+        runBlocking { RecycleBin.list() }.forEach { e ->
+            arr.put(
+                JSONObject().put("name", e.name).put("path", "bin:" + e.id).put("id", e.id).put("dir", e.isDirectory)
+                    .put("size", e.size).put("mtime", e.deletedAt).put("count", 0)
+                    .put("original", "/" + e.originalPath.removePrefix(root.path).trimStart('/')),
+            )
+        }
+        return json(Response.Status.OK, JSONObject().put("items", arr))
+    }
+
+    private fun binIds(s: IHTTPSession): Set<String> = (s.parameters["id"] ?: emptyList()).toSet()
+
+    private fun binRestore(s: IHTTPSession): Response {
+        val r = runBlocking { RecycleBin.restore(binIds(s)) }
+        SharedState.notifyChanged()
+        return json(Response.Status.OK, JSONObject().put("ok", r.ok).put("failed", r.failed))
+    }
+
+    private fun binDelete(s: IHTTPSession): Response {
+        val r = runBlocking { RecycleBin.deleteForever(binIds(s)) }
+        return json(Response.Status.OK, JSONObject().put("ok", r.ok))
+    }
+
+    // -------------------------------------------------------------- archives
+
+    /** mode=here | folder. Answers 400 "password" when one is needed or wrong. */
+    private fun extract(s: IHTTPSession): Response {
+        val f = resolve(param(s, "path"))
+        if (!f.isFile || !Archives.isArchive(f)) throw HttpError(Response.Status.BAD_REQUEST, "not an archive")
+        val parent = f.parentFile ?: root
+        val dest = if (param(s, "mode") == "here") parent else FileOps.uniqueTarget(parent, Archives.baseName(f), true)
+        val password = param(s, "password")?.takeIf { it.isNotEmpty() }
+        val r = try {
+            runBlocking { Archives.extract(f, dest, password) { lastActivity = System.currentTimeMillis() } }
+        } catch (e: PasswordRequired) {
+            throw HttpError(Response.Status.BAD_REQUEST, "password")
+        } catch (e: WrongPassword) {
+            throw HttpError(Response.Status.BAD_REQUEST, "password")
+        } catch (e: UnsupportedArchive) {
+            throw HttpError(Response.Status.BAD_REQUEST, "unsupported")
+        }
+        changed(dest.absolutePath)
+        return json(Response.Status.OK, JSONObject().put("ok", r.ok).put("failed", r.failed).put("dest", relPath(dest)))
+    }
+
+    private fun compress(s: IHTTPSession): Response {
+        val files = (s.parameters["path"] ?: emptyList()).map { resolve(it) }.filter { it != root && it.exists() }
+        if (files.isEmpty()) throw HttpError(Response.Status.BAD_REQUEST, "nothing")
+        val parent = files[0].parentFile ?: root
+        val base = if (files.size == 1) files[0].nameWithoutExtension.ifEmpty { files[0].name } else parent.name.ifEmpty { "Archive" }
+        val target = FileOps.uniqueTarget(parent, "$base.zip", false)
+        val r = runBlocking { Archives.create(files, target, ArchiveFormat.ZIP, null) { lastActivity = System.currentTimeMillis() } }
+        changed(target.absolutePath)
+        if (r.failed > 0) throw HttpError(Response.Status.INTERNAL_ERROR, "zip")
+        return json(Response.Status.OK, fileJson(target))
     }
 
     private fun storage(): Response {

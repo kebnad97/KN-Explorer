@@ -92,6 +92,8 @@ import com.kn.explorer.data.UserStore
 import com.kn.explorer.data.ViewMode
 import com.kn.explorer.ui.theme.KnColors
 import com.kn.explorer.util.FileOpener
+import com.kn.explorer.web.LiveHub
+import com.kn.explorer.web.WebAccess
 import kotlinx.coroutines.flow.merge
 import java.io.File
 
@@ -119,6 +121,7 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
     val opA by vmA.op.collectAsStateWithLifecycle()
     val opB by vmB.op.collectAsStateWithLifecycle()
     val bookmarks by remember { UserStore.bookmarks(context) }.collectAsStateWithLifecycle(emptyList())
+    val webStatus by WebAccess.status.collectAsStateWithLifecycle()
     val atRoot = dir.absolutePath == vm.root.absolutePath
     val selecting = selected.isNotEmpty()
     val sort = prefs.sortFor(dir.absolutePath)
@@ -153,6 +156,13 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                     onSelectAll = { vm.selectAll() },
                     onRename = { renameTarget = vm.selectedFiles().firstOrNull() },
                     onInfo = { propsFor = vm.selectedFiles() },
+                    onSendToPc = if (webStatus.running) {
+                        {
+                            LiveHub.sendToPc(vm.selectedFiles())
+                            vm.clearSelection()
+                            Toast.makeText(context, R.string.web_sent_to_pc, Toast.LENGTH_SHORT).show()
+                        }
+                    } else null,
                 )
             } else {
                 Row(

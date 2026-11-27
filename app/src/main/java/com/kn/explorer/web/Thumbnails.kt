@@ -24,6 +24,27 @@ class Thumbnails(private val context: Context) {
     }
     private val busy = Semaphore(3)
 
+    /** Thumbnails also live on disk, so they survive restarts (trimmed to ~150 MB). */
+    private val diskDir = File(context.cacheDir, "thumbs").apply { mkdirs() }
+    private fun diskFile(key: String): File {
+        val h = java.security.MessageDigest.getInstance("SHA-1").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
+        return File(diskDir, h)
+    }
+
+    @Volatile private var lastTrim = 0L
+    private fun trimDisk() {
+        val now = System.currentTimeMillis()
+        if (now - lastTrim < 10 * 60_000) return
+        lastTrim = now
+        val files = diskDir.listFiles()?.sortedBy { it.lastModified() } ?: return
+        var total = files.sumOf { it.length() }
+        for (f in files) {
+            if (total < 150L * 1024 * 1024) break
+            total -= f.length()
+            f.delete()
+        }
+    }
+
     private val imageExt = setOf("jpg", "jpeg", "png", "gif", "webp", "bmp", "heic", "heif")
     private val videoExt = setOf("mp4", "mkv", "webm", "mov", "avi", "3gp", "m4v")
     private val audioExt = setOf("mp3", "m4a", "flac", "ogg", "aac", "wav", "opus")
@@ -38,7 +59,16 @@ class Thumbnails(private val context: Context) {
         val ext = f.extension.lowercase()
         val png = ext == "apk"
         val key = "${f.path}|${f.lastModified()}|$size"
-        cache.get(key)?.let { return it to if (png) "image/png" else "image/jpeg" }
+        val mime = if (png) "image/png" else "image/jpeg"
+        cache.get(key)?.let { return it to mime }
+        val disk = diskFile(key)
+        if (disk.isFile) {
+            runCatching { disk.readBytes() }.getOrNull()?.let { bytes ->
+                cache.put(key, bytes)
+                disk.setLastModified(System.currentTimeMillis())
+                return bytes to mime
+            }
+        }
         busy.acquire()
         try {
             val bmp = runCatching {
@@ -54,6 +84,8 @@ class Thumbnails(private val context: Context) {
             bmp.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 80, out)
             val bytes = out.toByteArray()
             cache.put(key, bytes)
+            runCatching { disk.writeBytes(bytes) }
+            trimDisk()
             return bytes to if (png) "image/png" else "image/jpeg"
         } finally {
             busy.release()
