@@ -147,4 +147,10 @@
     <string name="storage_available">%1$s disponibles</string>
     <string name="action_zip">Zip</string>
     <string name="grid_view">Vue en grille</string>
+
+    <string name="split_screen">Écran partagé</string>
+    <string name="new_tab">Nouvel onglet</string>
+    <string name="close_tab">Fermer l’onglet</string>
+    <string name="copy_to_other">Copier →</string>
+    <string name="move_to_other">Déplacer →</string>
 </resources>

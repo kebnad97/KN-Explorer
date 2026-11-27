@@ -38,8 +38,9 @@ import com.kn.explorer.ui.bin.BinScreen
 import com.kn.explorer.ui.lists.CategoryScreen
 import com.kn.explorer.ui.lists.SearchScreen
 import java.io.File
-import com.kn.explorer.ui.browser.BrowserScreen
-import com.kn.explorer.ui.browser.BrowserViewModel
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.kn.explorer.ui.browser.FilesScreen
+import com.kn.explorer.ui.browser.TabsViewModel
 import com.kn.explorer.ui.common.ComingSoonScreen
 import com.kn.explorer.ui.home.HomeScreen
 import com.kn.explorer.ui.settings.SettingsScreen
@@ -57,8 +58,9 @@ fun KnApp() {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
-    // Activity-scoped so the browser keeps its folder when switching tabs
-    val browserVm: BrowserViewModel = viewModel()
+    // The activity owns every browser tab, so tabs survive switching screens
+    val owner = checkNotNull(LocalViewModelStoreOwner.current)
+    val tabsVm: TabsViewModel = viewModel()
 
     fun goTo(route: String) {
         nav.navigate(route) {
@@ -68,7 +70,8 @@ fun KnApp() {
         }
     }
     val openFolder: (File) -> Unit = { folder ->
-        browserVm.open(folder)
+        tabsVm.setActivePane(0)
+        TabsViewModel.browserVm(owner, TabsViewModel.tabKey(tabsVm.active.value)).open(folder)
         goTo(Tab.Files.route)
     }
 
@@ -110,7 +113,7 @@ fun KnApp() {
                 )
             }
             composable(Tab.Files.route) {
-                BrowserScreen(browserVm, onSearch = { folder -> nav.navigate("search?dir=${Uri.encode(folder.absolutePath)}") })
+                FilesScreen(owner, tabsVm, onSearch = { folder -> nav.navigate("search?dir=${Uri.encode(folder.absolutePath)}") })
             }
             composable(Tab.Apps.route) { ComingSoonScreen(Icons.Outlined.Android, phase = 7) }
             composable(Tab.Settings.route) { SettingsScreen() }

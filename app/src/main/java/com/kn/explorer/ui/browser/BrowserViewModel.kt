@@ -8,6 +8,8 @@ import androidx.annotation.StringRes
 import com.kn.explorer.R
 import com.kn.explorer.data.BrowserPrefs
 import com.kn.explorer.data.BrowserPrefsRepository
+import com.kn.explorer.data.Clipboard
+import com.kn.explorer.data.SharedState
 import com.kn.explorer.data.FileOps
 import com.kn.explorer.data.OpResult
 import com.kn.explorer.data.RecycleBin
@@ -29,9 +31,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
-
-/** Files waiting to be pasted. */
-data class Clipboard(val paths: List<String>, val cut: Boolean)
 
 /** A running copy / move / delete. fraction is 0..1. */
 data class OpProgress(@StringRes val label: Int, val fraction: Float)
@@ -66,6 +65,10 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             prefsRepo.prefs.map { it.showHidden }.distinctUntilChanged().drop(1).collect { refresh() }
         }
+        // Refresh when another pane or tab changes files
+        viewModelScope.launch {
+            SharedState.changes.drop(1).collect { refresh() }
+        }
     }
 
     val isAtRoot: Boolean get() = _dir.value.absolutePath == root.absolutePath
@@ -87,22 +90,21 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     fun selectedFiles(): List<File> = _selected.value.map { File(it) }
 
     // ---------- Clipboard ----------
-    private val _clipboard = MutableStateFlow<Clipboard?>(null)
-    val clipboard: StateFlow<Clipboard?> = _clipboard
+    val clipboard: StateFlow<Clipboard?> = SharedState.clipboard
 
     fun copySelection(cut: Boolean) {
         if (_selected.value.isEmpty()) return
-        _clipboard.value = Clipboard(_selected.value.toList(), cut)
+        SharedState.clipboard.value = Clipboard(_selected.value.toList(), cut)
         clearSelection()
     }
 
-    fun cancelClipboard() { _clipboard.value = null }
+    fun cancelClipboard() { SharedState.clipboard.value = null }
 
     fun paste() {
-        val clip = _clipboard.value ?: return
+        val clip = SharedState.clipboard.value ?: return
         val dest = _dir.value
         val files = clip.paths.map { File(it) }
-        _clipboard.value = null
+        SharedState.clipboard.value = null
         runOp(if (clip.cut) R.string.op_moving else R.string.op_copying, files) { onFraction ->
             if (clip.cut) FileOps.move(files, dest, onFraction) else FileOps.copy(files, dest, onFraction)
         }
@@ -129,7 +131,7 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
             _op.value = null
             FileOps.scan(getApplication<Application>(), touched.map { it.absolutePath } + _dir.value.absolutePath)
             if (result.failed == 0) msg(R.string.op_done, result.ok) else msg(R.string.op_failed, result.failed)
-            refresh()
+            SharedState.notifyChanged()
         }
     }
 
@@ -137,6 +139,16 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         opJob?.cancel()
         _op.value = null
         refresh()
+    }
+
+    /** Split screen: copy or move the selection straight into [dest] (the other pane). */
+    fun sendSelectionTo(dest: File, move: Boolean) {
+        val files = selectedFiles()
+        if (files.isEmpty()) return
+        clearSelection()
+        runOp(if (move) R.string.op_moving else R.string.op_copying, files) { onFraction ->
+            if (move) FileOps.move(files, dest, onFraction) else FileOps.copy(files, dest, onFraction)
+        }
     }
 
     fun deleteSelection(permanent: Boolean) {
@@ -154,7 +166,7 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             if (FileOps.rename(file, newName)) {
                 FileOps.scan(getApplication<Application>(), listOf(file.absolutePath, File(file.parentFile, newName.trim()).absolutePath))
-                refresh()
+                SharedState.notifyChanged()
             } else msg(R.string.err_name_exists)
         }
     }
@@ -162,7 +174,7 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
     fun createFolder(name: String) {
         FileOps.validateName(name)?.let { msg(it); return }
         viewModelScope.launch {
-            if (FileOps.createFolder(_dir.value, name)) refresh() else msg(R.string.err_name_exists)
+            if (FileOps.createFolder(_dir.value, name)) SharedState.notifyChanged() else msg(R.string.err_name_exists)
         }
     }
 

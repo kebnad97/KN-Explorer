@@ -16,16 +16,19 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -40,13 +43,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.FolderOff
-import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.ViewList
+import androidx.compose.material.icons.outlined.VerticalSplit
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,43 +64,62 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kn.explorer.R
 import com.kn.explorer.data.FileItem
-import com.kn.explorer.data.UserStore
 import com.kn.explorer.data.SortBy
 import com.kn.explorer.data.SortOrder
+import com.kn.explorer.data.UserStore
 import com.kn.explorer.data.ViewMode
 import com.kn.explorer.ui.theme.KnColors
 import com.kn.explorer.util.FileOpener
+import kotlinx.coroutines.flow.merge
 import java.io.File
 
+/**
+ * The Files tab: tabs, optional split screen (two panes), and the actions for the active pane.
+ * [owner] is the activity, so every tab keeps its own BrowserViewModel while the app is open.
+ */
 @Composable
-fun BrowserScreen(vm: BrowserViewModel, onSearch: (File) -> Unit) {
+fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (File) -> Unit) {
     val context = LocalContext.current
-    val bookmarks by remember { UserStore.bookmarks(context) }.collectAsStateWithLifecycle(emptyList())
-    val state by vm.state.collectAsStateWithLifecycle()
+    val tabs by tabsVm.tabs.collectAsStateWithLifecycle()
+    val activeTab by tabsVm.active.collectAsStateWithLifecycle()
+    val split by tabsVm.split.collectAsStateWithLifecycle()
+    val activePane by tabsVm.activePane.collectAsStateWithLifecycle()
+
+    val vmA = remember(activeTab) { TabsViewModel.browserVm(owner, TabsViewModel.tabKey(activeTab)) }
+    val vmB = remember { TabsViewModel.browserVm(owner, TabsViewModel.SECOND_PANE_KEY) }
+    val vm = if (split && activePane == 1) vmB else vmA
+    val otherVm = if (split) (if (activePane == 1) vmA else vmB) else null
+
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     val dir by vm.dir.collectAsStateWithLifecycle()
-    val atRoot = dir.absolutePath == vm.root.absolutePath
-    val sort = prefs.sortFor(dir.absolutePath)
-
     val selected by vm.selected.collectAsStateWithLifecycle()
     val clipboard by vm.clipboard.collectAsStateWithLifecycle()
-    val op by vm.op.collectAsStateWithLifecycle()
+    val opA by vmA.op.collectAsStateWithLifecycle()
+    val opB by vmB.op.collectAsStateWithLifecycle()
+    val bookmarks by remember { UserStore.bookmarks(context) }.collectAsStateWithLifecycle(emptyList())
+    val atRoot = dir.absolutePath == vm.root.absolutePath
     val selecting = selected.isNotEmpty()
+    val sort = prefs.sortFor(dir.absolutePath)
 
     var showSort by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
@@ -105,146 +128,137 @@ fun BrowserScreen(vm: BrowserViewModel, onSearch: (File) -> Unit) {
     var renameTarget by remember { mutableStateOf<File?>(null) }
     var propsFor by remember { mutableStateOf<List<File>?>(null) }
 
-    LaunchedEffect(Unit) {
-        vm.events.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+    LaunchedEffect(vmA, vmB) {
+        merge(vmA.events, vmB.events).collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     }
-
-    // Scroll position remembered per folder
-    val listStates = remember { mutableMapOf<String, LazyListState>() }
-    val gridStates = remember { mutableMapOf<String, LazyGridState>() }
-
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        vmA.refresh()
+        if (split) vmB.refresh()
+    }
     BackHandler(enabled = !atRoot) { vm.up() }
     // Registered last, so it wins: back first leaves selection mode
     BackHandler(enabled = selecting) { vm.clearSelection() }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
-
-    val onItemClick: (FileItem) -> Unit = { item ->
-        when {
-            selecting -> vm.toggleSelect(item.path)
-            item.isDirectory -> vm.open(item.file)
-            else -> FileOpener.open(context, item.file)
-        }
-    }
-    val onItemLongClick: (FileItem) -> Unit = { item -> vm.toggleSelect(item.path) }
 
     Column(Modifier.fillMaxSize()) {
-      Column(Modifier.fillMaxWidth().background(KnColors.TopBar).statusBarsPadding()) {
-        if (selecting) {
-            SelectionTopBar(
-                count = selected.size,
-                single = selected.size == 1,
-                onClose = { vm.clearSelection() },
-                onSelectAll = { vm.selectAll() },
-                onRename = { renameTarget = vm.selectedFiles().firstOrNull() },
-                onInfo = { propsFor = vm.selectedFiles() },
-            )
-        } else Row(
-            Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (!atRoot) {
-                IconButton(onClick = { vm.up() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }
+        // ---------- Top bar ----------
+        Column(Modifier.fillMaxWidth().background(KnColors.TopBar).statusBarsPadding()) {
+            if (selecting) {
+                SelectionTopBar(
+                    count = selected.size,
+                    single = selected.size == 1,
+                    onClose = { vm.clearSelection() },
+                    onSelectAll = { vm.selectAll() },
+                    onRename = { renameTarget = vm.selectedFiles().firstOrNull() },
+                    onInfo = { propsFor = vm.selectedFiles() },
+                )
             } else {
-                Spacer(Modifier.size(12.dp))
-            }
-            Text(
-                if (atRoot) stringResource(R.string.storage_root) else dir.name,
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = { onSearch(dir) }) {
-                Icon(Icons.Outlined.Search, stringResource(R.string.search), tint = KnColors.Text)
-            }
-            IconButton(onClick = { showSort = true }) {
-                Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_by), tint = KnColors.Text)
-            }
-            Box {
-                IconButton(onClick = { showMenu = true }) {
-                    Icon(Icons.Outlined.MoreVert, stringResource(R.string.more), tint = KnColors.Text)
-                }
-                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }, containerColor = KnColors.CardHigh) {
-                    CheckMenuItem(stringResource(R.string.grid_view), prefs.viewMode == ViewMode.GRID) { vm.toggleViewMode() }
-                    CheckMenuItem(stringResource(R.string.bookmark_folder), dir.absolutePath in bookmarks) {
-                        UserStore.toggleBookmark(context, dir.absolutePath)
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!atRoot) {
+                        IconButton(onClick = { vm.up() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }
+                    } else {
+                        Spacer(Modifier.size(12.dp))
                     }
-                    CheckMenuItem(stringResource(R.string.show_hidden), prefs.showHidden) { vm.setShowHidden(it) }
-                    CheckMenuItem(stringResource(R.string.folders_first), prefs.foldersFirst) { vm.setFoldersFirst(it) }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.refresh)) },
-                        onClick = { showMenu = false; vm.refresh() },
+                    Text(
+                        if (atRoot) stringResource(R.string.storage_root) else dir.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
+                    IconButton(onClick = { onSearch(dir) }) {
+                        Icon(Icons.Outlined.Search, stringResource(R.string.search))
+                    }
+                    IconButton(onClick = { tabsVm.toggleSplit() }) {
+                        Icon(
+                            Icons.Outlined.VerticalSplit,
+                            stringResource(R.string.split_screen),
+                            tint = if (split) KnColors.Turquoise else KnColors.Text,
+                        )
+                    }
+                    IconButton(onClick = { showSort = true }) {
+                        Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_by))
+                    }
+                    Box {
+                        IconButton(onClick = { showMenu = true }) {
+                            Icon(Icons.Outlined.MoreVert, stringResource(R.string.more))
+                        }
+                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }, containerColor = KnColors.CardHigh) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.new_tab)) },
+                                leadingIcon = { Icon(Icons.Outlined.Add, null) },
+                                onClick = {
+                                    showMenu = false
+                                    val here = dir
+                                    val id = tabsVm.newTab()
+                                    TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(here)
+                                },
+                            )
+                            CheckMenuItem(stringResource(R.string.grid_view), prefs.viewMode == ViewMode.GRID) { vm.toggleViewMode() }
+                            CheckMenuItem(stringResource(R.string.bookmark_folder), dir.absolutePath in bookmarks) {
+                                UserStore.toggleBookmark(context, dir.absolutePath)
+                            }
+                            CheckMenuItem(stringResource(R.string.show_hidden), prefs.showHidden) { vm.setShowHidden(it) }
+                            CheckMenuItem(stringResource(R.string.folders_first), prefs.foldersFirst) { vm.setFoldersFirst(it) }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.refresh)) },
+                                onClick = { showMenu = false; vm.refresh() },
+                            )
+                        }
+                    }
                 }
+            }
+            if (tabs.size > 1) {
+                TabStrip(
+                    owner = owner,
+                    tabs = tabs,
+                    active = activeTab,
+                    onSelect = { tabsVm.select(it) },
+                    onClose = { tabsVm.close(it) },
+                    onNew = {
+                        val here = dir
+                        val id = tabsVm.newTab()
+                        TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(here)
+                    },
+                )
             }
         }
 
-      }
-        Spacer(Modifier.height(6.dp))
-        Breadcrumbs(vm.breadcrumbs(dir), vm.root, onClick = { vm.open(it) })
-        SortChips(sort) { vm.setSort(it) }
-
+        // ---------- Panes ----------
         Box(Modifier.fillMaxSize()) {
-            val current = state
-            if (current == null) {
-                CircularProgressIndicator(color = KnColors.Turquoise, modifier = Modifier.align(Alignment.Center))
-            } else {
-                AnimatedContent(
-                    targetState = current,
-                    contentKey = { it.dir.absolutePath },
-                    transitionSpec = {
-                        if (targetState.dir == initialState.dir) {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        } else {
-                            val forward = targetState.depth >= initialState.depth
-                            val dirSign = if (forward) 1 else -1
-                            (slideInHorizontally(tween(260)) { w -> dirSign * w / 4 } + fadeIn(tween(260))) togetherWith
-                                (slideOutHorizontally(tween(220)) { w -> -dirSign * w / 4 } + fadeOut(tween(160)))
+            if (split) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    if (maxWidth > maxHeight) {
+                        Row(Modifier.fillMaxSize()) {
+                            Pane(vmA, compact = true, highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                            Pane(vmB, compact = true, highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, modifier = Modifier.weight(1f).fillMaxHeight())
                         }
-                    },
-                    label = "folder",
-                ) { ds ->
-                    val key = ds.dir.absolutePath
-                    when {
-                        ds.items.isEmpty() -> EmptyFolder()
-                        prefs.viewMode == ViewMode.LIST -> LazyColumn(
-                            state = listStates.getOrPut(key) { LazyListState() },
-                            contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 96.dp),
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
-                            items(ds.items, key = { it.path }) { item ->
-                                FileRow(
-                                    item, item.path in selected, { onItemClick(item) }, { onItemLongClick(item) }, Modifier.animateItem(),
-                                    onMore = {
-                                        // ⋮ selects just this item and shows the action bar
-                                        vm.clearSelection()
-                                        vm.toggleSelect(item.path)
-                                    },
-                                )
-                            }
-                        }
-                        else -> LazyVerticalGrid(
-                            columns = GridCells.Adaptive(104.dp),
-                            state = gridStates.getOrPut(key) { LazyGridState() },
-                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxSize(),
-                        ) {
-                            items(ds.items, key = { it.path }) { item ->
-                                FileGridCell(item, item.path in selected, { onItemClick(item) }, { onItemLongClick(item) }, Modifier.animateItem())
-                            }
+                    } else {
+                        Column(Modifier.fillMaxSize()) {
+                            Pane(vmA, compact = true, highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, modifier = Modifier.weight(1f).fillMaxWidth())
+                            Pane(vmB, compact = true, highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, modifier = Modifier.weight(1f).fillMaxWidth())
                         }
                     }
                 }
+            } else {
+                Pane(vmA, compact = false, highlighted = false, onActivate = {}, modifier = Modifier.fillMaxSize())
             }
 
             // Bottom overlay: actions, paste bar or new-folder button
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp)) {
                 when {
                     selecting -> ActionBar(
-                        onCopy = { vm.copySelection(cut = false) },
-                        onMove = { vm.copySelection(cut = true) },
+                        toOtherPane = otherVm != null,
+                        onCopy = {
+                            if (otherVm != null) vm.sendSelectionTo(otherVm.dir.value, move = false)
+                            else vm.copySelection(cut = false)
+                        },
+                        onMove = {
+                            if (otherVm != null) vm.sendSelectionTo(otherVm.dir.value, move = true)
+                            else vm.copySelection(cut = true)
+                        },
                         onZip = { Toast.makeText(context, context.getString(R.string.coming_soon, 6), Toast.LENGTH_SHORT).show() },
                         onShare = { FileOpener.share(context, vm.selectedFiles()) },
                         onDelete = { showDelete = true },
@@ -267,6 +281,7 @@ fun BrowserScreen(vm: BrowserViewModel, onSearch: (File) -> Unit) {
         }
     }
 
+    // ---------- Dialogs (for the active pane) ----------
     if (showDelete) {
         DeleteDialog(
             count = selected.size,
@@ -293,8 +308,9 @@ fun BrowserScreen(vm: BrowserViewModel, onSearch: (File) -> Unit) {
         )
     }
     propsFor?.let { files -> PropertiesSheet(files) { propsFor = null } }
-    op?.let { ProgressDialog(stringResource(it.label), it.fraction) { vm.cancelOp() } }
-
+    (opA ?: opB)?.let { op ->
+        ProgressDialog(stringResource(op.label), op.fraction) { if (opA != null) vmA.cancelOp() else vmB.cancelOp() }
+    }
     if (showSort) {
         SortSheet(
             order = sort,
@@ -306,6 +322,180 @@ fun BrowserScreen(vm: BrowserViewModel, onSearch: (File) -> Unit) {
         )
     }
 }
+
+/** One folder view. In split screen it is [compact] and shows a turquoise frame when [highlighted]. */
+@Composable
+private fun Pane(
+    vm: BrowserViewModel,
+    compact: Boolean,
+    highlighted: Boolean,
+    onActivate: () -> Unit,
+    modifier: Modifier,
+) {
+    val context = LocalContext.current
+    val state by vm.state.collectAsStateWithLifecycle()
+    val prefs by vm.prefs.collectAsStateWithLifecycle()
+    val dir by vm.dir.collectAsStateWithLifecycle()
+    val selected by vm.selected.collectAsStateWithLifecycle()
+    val sort = prefs.sortFor(dir.absolutePath)
+    val selecting = selected.isNotEmpty()
+
+    // Scroll position remembered per folder
+    val listStates = remember(vm) { mutableMapOf<String, LazyListState>() }
+    val gridStates = remember(vm) { mutableMapOf<String, LazyGridState>() }
+
+    val onItemClick: (FileItem) -> Unit = { item ->
+        when {
+            selecting -> vm.toggleSelect(item.path)
+            item.isDirectory -> vm.open(item.file)
+            else -> FileOpener.open(context, item.file)
+        }
+    }
+
+    val activate by rememberUpdatedState(onActivate)
+    val frame = if (compact) {
+        Modifier
+            .padding(4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .border(
+                if (highlighted) 1.5.dp else 1.dp,
+                if (highlighted) KnColors.TurquoiseBorder else KnColors.Border,
+                RoundedCornerShape(14.dp),
+            )
+    } else Modifier
+
+    Column(
+        modifier
+            .then(frame)
+            // Any touch inside makes this the active pane (the touch still reaches the list)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                        activate()
+                    }
+                }
+            }
+    ) {
+        if (compact) Spacer(Modifier.height(2.dp)) else Spacer(Modifier.height(6.dp))
+        Breadcrumbs(vm.breadcrumbs(dir), vm.root, onClick = { vm.open(it) })
+        if (!compact) SortChips(sort) { vm.setSort(it) }
+
+        Box(Modifier.fillMaxSize()) {
+            val current = state
+            if (current == null) {
+                CircularProgressIndicator(color = KnColors.Turquoise, modifier = Modifier.align(Alignment.Center))
+            } else {
+                AnimatedContent(
+                    targetState = current,
+                    contentKey = { it.dir.absolutePath },
+                    transitionSpec = {
+                        if (targetState.dir == initialState.dir) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                            val forward = targetState.depth >= initialState.depth
+                            val dirSign = if (forward) 1 else -1
+                            (slideInHorizontally(tween(260)) { w -> dirSign * w / 4 } + fadeIn(tween(260))) togetherWith
+                                (slideOutHorizontally(tween(220)) { w -> -dirSign * w / 4 } + fadeOut(tween(160)))
+                        }
+                    },
+                    label = "folder",
+                ) { ds ->
+                    val key = ds.dir.absolutePath
+                    when {
+                        ds.items.isEmpty() -> EmptyFolder()
+                        prefs.viewMode == ViewMode.LIST -> LazyColumn(
+                            state = listStates.getOrPut(key) { LazyListState() },
+                            contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 96.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            items(ds.items, key = { it.path }) { item ->
+                                FileRow(
+                                    item, item.path in selected, { onItemClick(item) }, { vm.toggleSelect(item.path) }, Modifier.animateItem(),
+                                    onMore = {
+                                        // ⋮ selects just this item and shows the action bar
+                                        vm.clearSelection()
+                                        vm.toggleSelect(item.path)
+                                    },
+                                )
+                            }
+                        }
+                        else -> LazyVerticalGrid(
+                            columns = GridCells.Adaptive(if (compact) 92.dp else 104.dp),
+                            state = gridStates.getOrPut(key) { LazyGridState() },
+                            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 96.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            items(ds.items, key = { it.path }) { item ->
+                                FileGridCell(item, item.path in selected, { onItemClick(item) }, { vm.toggleSelect(item.path) }, Modifier.animateItem())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Shown when more than one tab is open. */
+@Composable
+private fun TabStrip(
+    owner: ViewModelStoreOwner,
+    tabs: List<Int>,
+    active: Int,
+    onSelect: (Int) -> Unit,
+    onClose: (Int) -> Unit,
+    onNew: () -> Unit,
+) {
+    LazyRow(
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 8.dp, top = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(tabs, key = { it }) { id ->
+            val tabVm = remember(id) { TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)) }
+            val tabDir by tabVm.dir.collectAsStateWithLifecycle()
+            val isActive = id == active
+            val title = if (tabDir.absolutePath == tabVm.root.absolutePath) stringResource(R.string.storage_root) else tabDir.name
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (isActive) KnColors.TurquoiseDim else KnColors.Card)
+                    .border(1.dp, if (isActive) KnColors.TurquoiseBorder else KnColors.Border, RoundedCornerShape(12.dp))
+                    .clickable { onSelect(id) }
+                    .padding(start = 12.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (isActive) KnColors.Turquoise else KnColors.Text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.width(IntrinsicTabWidth).padding(vertical = 8.dp),
+                )
+                Icon(
+                    Icons.Outlined.Close,
+                    stringResource(R.string.close_tab),
+                    tint = KnColors.Muted,
+                    modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).clickable { onClose(id) }.padding(6.dp),
+                )
+            }
+        }
+        item {
+            Icon(
+                Icons.Outlined.Add,
+                stringResource(R.string.new_tab),
+                tint = KnColors.Turquoise,
+                modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onNew).padding(6.dp),
+            )
+        }
+    }
+}
+
+private val IntrinsicTabWidth = 96.dp
 
 @Composable
 private fun CheckMenuItem(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {

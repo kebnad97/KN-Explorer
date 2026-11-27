@@ -145,4 +145,10 @@
     <string name="storage_available">%1$s available</string>
     <string name="action_zip">Zip</string>
     <string name="grid_view">Grid view</string>
+
+    <string name="split_screen">Split screen</string>
+    <string name="new_tab">New tab</string>
+    <string name="close_tab">Close tab</string>
+    <string name="copy_to_other">Copy →</string>
+    <string name="move_to_other">Move →</string>
 </resources>

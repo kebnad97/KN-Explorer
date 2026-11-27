@@ -96,6 +96,7 @@ fun SelectionTopBar(
 
 @Composable
 fun ActionBar(
+    toOtherPane: Boolean,
     onCopy: () -> Unit,
     onMove: () -> Unit,
     onZip: () -> Unit,
@@ -106,8 +107,19 @@ fun ActionBar(
         Modifier.fillMaxWidth().knCard(radius = 20.dp, color = KnColors.CardHigh).padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        BarAction(Icons.Outlined.ContentCopy, stringResource(R.string.action_copy), tint = KnColors.Text, onClick = onCopy)
-        BarAction(Icons.Outlined.DriveFileMove, stringResource(R.string.action_move), tint = KnColors.Text, onClick = onMove)
+        // In split screen these send the selection straight to the other pane
+        BarAction(
+            Icons.Outlined.ContentCopy,
+            stringResource(if (toOtherPane) R.string.copy_to_other else R.string.action_copy),
+            tint = if (toOtherPane) KnColors.Turquoise else KnColors.Text,
+            onClick = onCopy,
+        )
+        BarAction(
+            Icons.Outlined.DriveFileMove,
+            stringResource(if (toOtherPane) R.string.move_to_other else R.string.action_move),
+            tint = if (toOtherPane) KnColors.Turquoise else KnColors.Text,
+            onClick = onMove,
+        )
         BarAction(Icons.Outlined.FolderZip, stringResource(R.string.action_zip), tint = KnColors.Text, onClick = onZip)
         BarAction(Icons.Outlined.Share, stringResource(R.string.action_share), tint = KnColors.Text, onClick = onShare)
         BarAction(Icons.Outlined.Delete, stringResource(R.string.action_delete), tint = KnColors.Danger, labelColor = KnColors.Danger, onClick = onDelete)
