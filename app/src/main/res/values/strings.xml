@@ -78,7 +78,7 @@
     <string name="action_properties">Properties</string>
     <string name="new_folder">New folder</string>
     <string name="new_folder_default">New folder</string>
-    <string name="share_no_folders">Folders can’t be shared. Zip them first (phase 6).</string>
+    <string name="share_no_folders">Folders can’t be shared. Zip them first.</string>
     <plurals name="paste_copy_hint">
         <item quantity="one">Copy %d item here</item>
         <item quantity="other">Copy %d items here</item>
@@ -151,4 +151,16 @@
     <string name="close_tab">Close tab</string>
     <string name="copy_to_other">Copy →</string>
     <string name="move_to_other">Move →</string>
+
+    <string name="op_compressing">Compressing…</string>
+    <string name="op_extracting">Extracting…</string>
+    <string name="create_archive">Create archive</string>
+    <string name="archive_protect">Protect with a password (AES-256)</string>
+    <string name="archive_password_title">Password</string>
+    <string name="archive_password_wrong">Wrong password. Try again.</string>
+    <string name="archive_rar5">RAR5 archives can’t be opened yet. Only RAR4 is supported.</string>
+    <string name="archive_unsupported">This archive can’t be opened. It may be damaged.</string>
+    <string name="archive_extracted">Extracted %1$d file(s)</string>
+    <string name="extract_here">Extract here</string>
+    <string name="extract_to_folder">Extract to folder</string>
 </resources>

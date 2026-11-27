@@ -18,7 +18,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.kn.explorer.data.Archives
 import com.kn.explorer.data.FileItem
+import com.kn.explorer.ui.archive.LocalArchiveOpener
 import com.kn.explorer.data.RecycleBin
 import com.kn.explorer.ui.browser.FileGridCell
 import com.kn.explorer.ui.browser.FileRow
@@ -45,8 +47,13 @@ fun FlatFileList(
     var actionsFor by remember { mutableStateOf<FileItem?>(null) }
     var propsFor by remember { mutableStateOf<FileItem?>(null) }
 
+    val openArchive = LocalArchiveOpener.current
     val onClick: (FileItem) -> Unit = { item ->
-        if (item.isDirectory) onOpenFolder(item.file) else FileOpener.open(context, item.file)
+        when {
+            item.isDirectory -> onOpenFolder(item.file)
+            Archives.isArchive(item.file) -> openArchive(item.file)
+            else -> FileOpener.open(context, item.file)
+        }
     }
 
     Box(modifier.fillMaxSize()) {

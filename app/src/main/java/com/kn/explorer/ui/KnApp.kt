@@ -34,6 +34,9 @@ import android.net.Uri
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.kn.explorer.data.Category
+import androidx.compose.runtime.CompositionLocalProvider
+import com.kn.explorer.ui.archive.ArchiveScreen
+import com.kn.explorer.ui.archive.LocalArchiveOpener
 import com.kn.explorer.ui.bin.BinScreen
 import com.kn.explorer.ui.lists.CategoryScreen
 import com.kn.explorer.ui.lists.SearchScreen
@@ -97,6 +100,9 @@ fun KnApp() {
             }
         },
     ) { padding ->
+      CompositionLocalProvider(
+          LocalArchiveOpener provides { file -> nav.navigate("archive?path=${Uri.encode(file.absolutePath)}") }
+      ) {
         NavHost(
             navController = nav,
             startDestination = Tab.Home.route,
@@ -118,6 +124,19 @@ fun KnApp() {
             composable(Tab.Apps.route) { ComingSoonScreen(Icons.Outlined.Android, phase = 7) }
             composable(Tab.Settings.route) { SettingsScreen() }
             composable("bin") { BinScreen(onBack = { nav.popBackStack() }) }
+            composable(
+                "archive?path={path}",
+                arguments = listOf(navArgument("path") { type = NavType.StringType; nullable = true; defaultValue = null }),
+            ) { entry ->
+                val path = entry.arguments?.getString("path")
+                if (path != null) {
+                    ArchiveScreen(
+                        path = path,
+                        onBack = { nav.popBackStack() },
+                        onOpenFolder = { folder -> nav.popBackStack(); openFolder(folder) },
+                    )
+                }
+            }
             composable("category/{kind}") { entry ->
                 val kind = runCatching { Category.valueOf(entry.arguments?.getString("kind") ?: "") }.getOrNull()
                 if (kind != null) {
@@ -135,5 +154,6 @@ fun KnApp() {
                 )
             }
         }
+      }
     }
 }

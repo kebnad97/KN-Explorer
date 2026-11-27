@@ -83,7 +83,9 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kn.explorer.R
+import com.kn.explorer.data.Archives
 import com.kn.explorer.data.FileItem
+import com.kn.explorer.ui.archive.LocalArchiveOpener
 import com.kn.explorer.data.SortBy
 import com.kn.explorer.data.SortOrder
 import com.kn.explorer.data.UserStore
@@ -127,6 +129,7 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
     var showNewFolder by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<File?>(null) }
     var propsFor by remember { mutableStateOf<List<File>?>(null) }
+    var showCompress by remember { mutableStateOf(false) }
 
     LaunchedEffect(vmA, vmB) {
         merge(vmA.events, vmB.events).collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
@@ -259,7 +262,7 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                             if (otherVm != null) vm.sendSelectionTo(otherVm.dir.value, move = true)
                             else vm.copySelection(cut = true)
                         },
-                        onZip = { Toast.makeText(context, context.getString(R.string.coming_soon, 6), Toast.LENGTH_SHORT).show() },
+                        onZip = { showCompress = true },
                         onShare = { FileOpener.share(context, vm.selectedFiles()) },
                         onDelete = { showDelete = true },
                     )
@@ -308,6 +311,18 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
         )
     }
     propsFor?.let { files -> PropertiesSheet(files) { propsFor = null } }
+    if (showCompress) {
+        val first = vm.selectedFiles().firstOrNull()
+        val defaultName = when {
+            selected.size == 1 && first != null -> if (first.isDirectory) first.name else first.nameWithoutExtension
+            else -> if (atRoot) "Archive" else dir.name
+        }
+        CreateArchiveDialog(
+            defaultName = defaultName,
+            onConfirm = { name, format, password -> vm.compressSelection(name, format, password); showCompress = false },
+            onDismiss = { showCompress = false },
+        )
+    }
     (opA ?: opB)?.let { op ->
         ProgressDialog(stringResource(op.label), op.fraction) { if (opA != null) vmA.cancelOp() else vmB.cancelOp() }
     }
@@ -333,6 +348,7 @@ private fun Pane(
     modifier: Modifier,
 ) {
     val context = LocalContext.current
+    val openArchive = LocalArchiveOpener.current
     val state by vm.state.collectAsStateWithLifecycle()
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     val dir by vm.dir.collectAsStateWithLifecycle()
@@ -348,6 +364,7 @@ private fun Pane(
         when {
             selecting -> vm.toggleSelect(item.path)
             item.isDirectory -> vm.open(item.file)
+            Archives.isArchive(item.file) -> openArchive(item.file)
             else -> FileOpener.open(context, item.file)
         }
     }

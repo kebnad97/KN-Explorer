@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.annotation.StringRes
 import com.kn.explorer.R
 import com.kn.explorer.data.BrowserPrefs
+import com.kn.explorer.data.ArchiveFormat
+import com.kn.explorer.data.Archives
 import com.kn.explorer.data.BrowserPrefsRepository
 import com.kn.explorer.data.Clipboard
 import com.kn.explorer.data.SharedState
@@ -148,6 +150,19 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         clearSelection()
         runOp(if (move) R.string.op_moving else R.string.op_copying, files) { onFraction ->
             if (move) FileOps.move(files, dest, onFraction) else FileOps.copy(files, dest, onFraction)
+        }
+    }
+
+    /** Creates an archive of the selection in the current folder. */
+    fun compressSelection(name: String, format: ArchiveFormat, password: String?) {
+        val files = selectedFiles()
+        if (files.isEmpty()) return
+        FileOps.validateName(name)?.let { msg(it); return }
+        val fileName = if (name.lowercase().endsWith(".${format.extension}")) name.trim() else "${name.trim()}.${format.extension}"
+        val target = FileOps.uniqueTarget(_dir.value, fileName, false)
+        clearSelection()
+        runOp(R.string.op_compressing, listOf(target)) { onFraction ->
+            Archives.create(files, target, format, password, onFraction)
         }
     }
 

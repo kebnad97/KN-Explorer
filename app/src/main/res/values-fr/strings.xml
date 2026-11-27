@@ -77,7 +77,7 @@
     <string name="action_properties">Propriétés</string>
     <string name="new_folder">Nouveau dossier</string>
     <string name="new_folder_default">Nouveau dossier</string>
-    <string name="share_no_folders">Les dossiers ne peuvent pas être partagés. Compressez-les d’abord (phase 6).</string>
+    <string name="share_no_folders">Les dossiers ne peuvent pas être partagés. Compressez-les d’abord.</string>
     <plurals name="paste_copy_hint">
         <item quantity="one">Copier %d élément ici</item>
         <item quantity="many">Copier %d éléments ici</item>
@@ -153,4 +153,16 @@
     <string name="close_tab">Fermer l’onglet</string>
     <string name="copy_to_other">Copier →</string>
     <string name="move_to_other">Déplacer →</string>
+
+    <string name="op_compressing">Compression…</string>
+    <string name="op_extracting">Extraction…</string>
+    <string name="create_archive">Créer une archive</string>
+    <string name="archive_protect">Protéger par mot de passe (AES-256)</string>
+    <string name="archive_password_title">Mot de passe</string>
+    <string name="archive_password_wrong">Mot de passe incorrect. Réessayez.</string>
+    <string name="archive_rar5">Les archives RAR5 ne sont pas encore prises en charge. Seul RAR4 l’est.</string>
+    <string name="archive_unsupported">Impossible d’ouvrir cette archive. Elle est peut-être endommagée.</string>
+    <string name="archive_extracted">%1$d fichier(s) extrait(s)</string>
+    <string name="extract_here">Extraire ici</string>
+    <string name="extract_to_folder">Extraire dans un dossier</string>
 </resources>

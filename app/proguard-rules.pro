@@ -1,2 +1,13 @@
 # KN Explorer — R8 rules (more added in later phases)
 -keepattributes *Annotation*
+
+# Archive libraries (optional codecs they reference but we don't use)
+-dontwarn org.brotli.**
+-dontwarn com.github.luben.zstd.**
+-dontwarn org.objectweb.asm.**
+-dontwarn org.slf4j.**
+-dontwarn javax.**
+-dontwarn java.awt.**
+-keep class org.apache.commons.compress.** { *; }
+-keep class net.lingala.zip4j.** { *; }
+-keep class com.github.junrar.** { *; }

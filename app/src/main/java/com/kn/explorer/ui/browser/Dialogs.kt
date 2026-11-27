@@ -1,6 +1,18 @@
 package com.kn.explorer.ui.browser
 
 import android.content.ClipData
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import com.kn.explorer.data.ArchiveFormat
 import android.content.ClipboardManager
 import android.content.Context
 import android.text.format.DateFormat
@@ -231,4 +243,128 @@ private fun copyText(context: Context, label: String, text: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText(label, text))
     Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
+}
+
+/** Asks for an archive password. Shows an error line after a wrong attempt. */
+@Composable
+fun PasswordDialog(wrong: Boolean, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    var value by remember { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = KnColors.Card,
+        title = { Text(stringResource(R.string.archive_password_title)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    singleLine = true,
+                    isError = wrong,
+                    visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (value.isNotEmpty()) onConfirm(value) }),
+                    trailingIcon = {
+                        IconButton(onClick = { visible = !visible }) {
+                            Icon(if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, null, tint = KnColors.Muted)
+                        }
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = KnColors.Turquoise, cursorColor = KnColors.Turquoise),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+                if (wrong) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(R.string.archive_password_wrong), color = KnColors.Danger, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { if (value.isNotEmpty()) onConfirm(value) }) { Text(stringResource(R.string.ok), color = KnColors.Turquoise) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = KnColors.Muted) } },
+    )
+}
+
+/** Name, format (ZIP / 7z / TAR.GZ) and optional password (ZIP only). */
+@Composable
+fun CreateArchiveDialog(
+    defaultName: String,
+    onConfirm: (name: String, format: ArchiveFormat, password: String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf(TextFieldValue(defaultName, TextRange(0, defaultName.length))) }
+    var format by remember { mutableStateOf(ArchiveFormat.ZIP) }
+    var usePassword by remember { mutableStateOf(false) }
+    var password by remember { mutableStateOf("") }
+    val fieldColors = OutlinedTextFieldDefaults.colors(focusedBorderColor = KnColors.Turquoise, cursorColor = KnColors.Turquoise)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = KnColors.Card,
+        title = { Text(stringResource(R.string.create_archive)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.prop_name)) },
+                    suffix = { Text(".${format.extension}", color = KnColors.Muted) },
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ArchiveFormat.entries.forEach { f ->
+                        val sel = f == format
+                        Text(
+                            f.extension.uppercase(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (sel) KnColors.Turquoise else KnColors.Text,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (sel) KnColors.TurquoiseDim else KnColors.Background)
+                                .border(1.dp, if (sel) KnColors.TurquoiseBorder else KnColors.Border, RoundedCornerShape(14.dp))
+                                .clickable { format = f; if (f != ArchiveFormat.ZIP) usePassword = false }
+                                .padding(horizontal = 14.dp, vertical = 7.dp),
+                        )
+                    }
+                }
+                if (format == ArchiveFormat.ZIP) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { usePassword = !usePassword },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(
+                            checked = usePassword,
+                            onCheckedChange = { usePassword = it },
+                            colors = CheckboxDefaults.colors(checkedColor = KnColors.Turquoise, checkmarkColor = KnColors.Background),
+                        )
+                        Text(stringResource(R.string.archive_protect), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (usePassword) {
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.archive_password_title)) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            colors = fieldColors,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onConfirm(name.text, format, if (usePassword && password.isNotEmpty()) password else null)
+            }) { Text(stringResource(R.string.action_zip), color = KnColors.Turquoise) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = KnColors.Muted) } },
+    )
 }
