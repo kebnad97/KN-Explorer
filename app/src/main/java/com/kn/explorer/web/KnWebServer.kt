@@ -2,7 +2,10 @@ package com.kn.explorer.web
 
 import android.content.Context
 import android.os.Environment
+import com.kn.explorer.data.Category
 import com.kn.explorer.data.FileOps
+import com.kn.explorer.data.UserStore
+import kotlinx.coroutines.flow.first
 import com.kn.explorer.data.MediaQuery
 import com.kn.explorer.data.RecycleBin
 import com.kn.explorer.data.SharedState
@@ -32,6 +35,7 @@ class KnWebServer(private val context: Context, port: Int, private val pin: Stri
         private set
 
     private val root: File = Environment.getExternalStorageDirectory().canonicalFile
+    private val thumbs = Thumbnails(context)
     private val sessions: MutableSet<String> = ConcurrentHashMap.newKeySet()
     /** ip → (wrong attempts, blocked until) */
     private val failures = ConcurrentHashMap<String, Pair<Int, Long>>()
@@ -68,6 +72,13 @@ class KnWebServer(private val context: Context, port: Int, private val pin: Stri
                     "/api/delete" -> delete(s)
                     "/api/search" -> search(s)
                     "/api/storage" -> storage()
+                    "/api/thumb" -> thumb(s)
+                    "/api/copy" -> transfer(s, move = false)
+                    "/api/move" -> transfer(s, move = true)
+                    "/api/save" -> save(s)
+                    "/api/category" -> category(s)
+                    "/api/places" -> places()
+                    "/api/size" -> size(s)
                     else -> throw HttpError(Response.Status.NOT_FOUND, "not found")
                 }
             }
@@ -84,9 +95,10 @@ class KnWebServer(private val context: Context, port: Int, private val pin: Stri
         return t in sessions || WebAccess.isRemembered(context, t).also { if (it) sessions.add(t) }
     }
 
-    private fun body(s: IHTTPSession): String {
+    private fun body(s: IHTTPSession, max: Int = 64 * 1024): String {
         val len = s.headers["content-length"]?.toIntOrNull() ?: 0
-        if (len <= 0 || len > 64 * 1024) return ""
+        if (len <= 0) return ""
+        if (len > max) throw HttpError(Response.Status.BAD_REQUEST, "too large")
         val buf = ByteArray(len)
         var read = 0
         while (read < len) {
@@ -324,6 +336,75 @@ class KnWebServer(private val context: Context, port: Int, private val pin: Stri
         val arr = JSONArray()
         items.forEach { arr.put(fileJson(File(it.path))) }
         return json(Response.Status.OK, JSONObject().put("items", arr))
+    }
+
+    private fun thumb(s: IHTTPSession): Response {
+        val f = resolve(param(s, "path"))
+        val size = (param(s, "size")?.toIntOrNull() ?: 256).coerceIn(64, 640)
+        if (!f.isFile || !thumbs.canThumb(f)) throw HttpError(Response.Status.NOT_FOUND, "no thumb")
+        val (bytes, mime) = thumbs.get(f, size) ?: throw HttpError(Response.Status.NOT_FOUND, "no thumb")
+        return newFixedLengthResponse(Response.Status.OK, mime, bytes.inputStream(), bytes.size.toLong()).apply {
+            addHeader("Cache-Control", "private, max-age=604800")
+        }
+    }
+
+    /** Copy or move items into another folder, done on the phone (no download/upload). */
+    private fun transfer(s: IHTTPSession, move: Boolean): Response {
+        val files = (s.parameters["path"] ?: emptyList()).map { resolve(it) }.filter { it != root && it.exists() }
+        val dest = resolve(param(s, "dest"))
+        if (!dest.isDirectory) throw HttpError(Response.Status.BAD_REQUEST, "dest")
+        val r = runBlocking { if (move) FileOps.move(files, dest) {} else FileOps.copy(files, dest) {} }
+        changed(dest.absolutePath, *files.map { it.absolutePath }.toTypedArray())
+        return json(Response.Status.OK, JSONObject().put("ok", r.ok).put("failed", r.failed))
+    }
+
+    /** Text editor save (up to 5 MB). */
+    private fun save(s: IHTTPSession): Response {
+        if (s.method != Method.POST) throw HttpError(Response.Status.BAD_REQUEST, "POST only")
+        val f = resolve(param(s, "path"))
+        if (f.isDirectory) throw HttpError(Response.Status.BAD_REQUEST, "folder")
+        f.writeText(body(s, 5 * 1024 * 1024))
+        changed(f.absolutePath)
+        return json(Response.Status.OK, fileJson(f))
+    }
+
+    private fun category(s: IHTTPSession): Response {
+        val cat = runCatching { Category.valueOf(param(s, "kind").orEmpty().uppercase()) }.getOrNull()
+            ?: throw HttpError(Response.Status.BAD_REQUEST, "kind")
+        val items = runBlocking { MediaQuery.category(context, cat) }
+        val arr = JSONArray()
+        items.forEach { arr.put(fileJson(File(it.path))) }
+        return json(Response.Status.OK, JSONObject().put("items", arr))
+    }
+
+    /** Sidebar: common folders that exist + the phone's bookmarks. */
+    private fun places(): Response {
+        val arr = JSONArray()
+        listOf(
+            "download" to Environment.DIRECTORY_DOWNLOADS,
+            "camera" to Environment.DIRECTORY_DCIM,
+            "pictures" to Environment.DIRECTORY_PICTURES,
+            "documents" to Environment.DIRECTORY_DOCUMENTS,
+            "music" to Environment.DIRECTORY_MUSIC,
+            "movies" to Environment.DIRECTORY_MOVIES,
+        ).forEach { (key, dir) ->
+            val f = File(root, dir)
+            if (f.isDirectory) arr.put(JSONObject().put("key", key).put("name", f.name).put("path", relPath(f)))
+        }
+        val bookmarks = JSONArray()
+        runBlocking { UserStore.bookmarks(context).first() }.map { File(it) }
+            .filter { it.isDirectory && it.canonicalPath.startsWith(root.path) }
+            .forEach { bookmarks.put(JSONObject().put("name", it.name).put("path", relPath(it))) }
+        return json(
+            Response.Status.OK,
+            JSONObject().put("places", arr).put("bookmarks", bookmarks).put("device", android.os.Build.MODEL),
+        )
+    }
+
+    private fun size(s: IHTTPSession): Response {
+        val f = resolve(param(s, "path"))
+        val m = runBlocking { FileOps.measure(listOf(f)) }
+        return json(Response.Status.OK, JSONObject().put("bytes", m.bytes).put("files", m.files).put("folders", (m.folders - 1).coerceAtLeast(0)))
     }
 
     private fun storage(): Response {

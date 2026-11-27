@@ -52,6 +52,7 @@ fun Category.titleRes(): Int = when (this) {
     Category.AUDIO -> R.string.cat_audio
     Category.DOCS -> R.string.cat_docs
     Category.ARCHIVES -> R.string.cat_archives
+    Category.APKS -> R.string.cat_apks
 }
 
 @Composable

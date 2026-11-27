@@ -7,7 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-enum class Category { IMAGES, VIDEOS, AUDIO, DOCS, ARCHIVES }
+enum class Category { IMAGES, VIDEOS, AUDIO, DOCS, ARCHIVES, APKS }
 
 /** Fast lookups through Android's media index instead of walking every folder. */
 object MediaQuery {
@@ -28,6 +28,7 @@ object MediaQuery {
             Category.AUDIO -> "${FileColumns.MEDIA_TYPE}=?" to arrayOf(FileColumns.MEDIA_TYPE_AUDIO.toString())
             Category.DOCS -> byExtension(docExt)
             Category.ARCHIVES -> byExtension(archiveExt)
+            Category.APKS -> byExtension(listOf("apk", "apks", "xapk"))
         }
         query(context, sel, args, limit = 5000) { true }
     }

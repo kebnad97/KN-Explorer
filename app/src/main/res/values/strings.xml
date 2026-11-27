@@ -213,4 +213,5 @@
     <string name="web_device_added">Added %1$s</string>
     <string name="web_forget">Forget</string>
     <string name="web_forget_all">Forget all</string>
+    <string name="cat_apks">APK files</string>
 </resources>
