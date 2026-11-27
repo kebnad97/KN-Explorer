@@ -188,4 +188,29 @@
     <string name="app_info">App info</string>
     <string name="app_uninstall">Uninstall</string>
     <string name="app_no_launch">This app has no screen to open</string>
+
+    <string name="settings_app_icon">App icon</string>
+    <string name="app_icon_changed">Icon changed. Your home screen may take a few seconds to update.</string>
+    <string name="app_icon_hint">Your launcher may move the icon or remove it from the home screen when it changes. Find it again in the app drawer.</string>
+
+    <string name="web_starting">Starting Web Access…</string>
+    <string name="web_no_wifi">Connect to Wi-Fi (or turn on your hotspot) first.</string>
+    <string name="web_port_error">Couldn’t start the server. Try again.</string>
+    <string name="web_pin_line">PIN %1$s</string>
+    <string name="web_stop">Stop</string>
+    <string name="web_start">Start Web Access</string>
+    <string name="web_pin">PIN</string>
+    <string name="web_scan_hint">Scan with another phone, or type the address below in your PC’s browser</string>
+    <string name="web_intro">Open your phone’s files from any browser on the same Wi-Fi: a PC, a tablet or another phone. Nothing to install on the other device.</string>
+    <string name="web_info_wifi">Both devices must be on the same Wi-Fi network (or connected to this phone’s hotspot). Nothing goes through the internet.</string>
+    <string name="web_info_pc">In the browser you can browse, upload by drag and drop (whole folders too), download files or zipped folders, preview photos, videos, music and PDFs, rename and delete.</string>
+    <string name="web_info_pin">A new PIN is created every time you start. Tick “Remember this PC” in the browser to skip the PIN on that computer. Files deleted from the browser go to the Bin.</string>
+    <string name="web_idle">Stop automatically when idle</string>
+    <string name="web_idle_never">Never</string>
+    <string name="web_idle_min">%1$d min</string>
+    <string name="web_devices">Remembered PCs</string>
+    <string name="web_devices_empty">No remembered browsers yet.</string>
+    <string name="web_device_added">Added %1$s</string>
+    <string name="web_forget">Forget</string>
+    <string name="web_forget_all">Forget all</string>
 </resources>

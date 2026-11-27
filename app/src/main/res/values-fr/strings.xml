@@ -191,4 +191,29 @@
     <string name="app_info">Infos appli</string>
     <string name="app_uninstall">Désinstaller</string>
     <string name="app_no_launch">Cette appli n’a pas d’écran à ouvrir</string>
+
+    <string name="settings_app_icon">Icône de l’appli</string>
+    <string name="app_icon_changed">Icône modifiée. L’écran d’accueil peut mettre quelques secondes à se mettre à jour.</string>
+    <string name="app_icon_hint">Le lanceur peut déplacer l’icône ou la retirer de l’écran d’accueil après le changement. Retrouvez-la dans le tiroir d’applis.</string>
+
+    <string name="web_starting">Démarrage de l’Accès Web…</string>
+    <string name="web_no_wifi">Connectez-vous d’abord au Wi-Fi (ou activez votre point d’accès).</string>
+    <string name="web_port_error">Impossible de démarrer le serveur. Réessayez.</string>
+    <string name="web_pin_line">Code %1$s</string>
+    <string name="web_stop">Arrêter</string>
+    <string name="web_start">Démarrer l’Accès Web</string>
+    <string name="web_pin">Code</string>
+    <string name="web_scan_hint">Scannez avec un autre téléphone, ou saisissez l’adresse ci-dessous dans le navigateur du PC</string>
+    <string name="web_intro">Accédez aux fichiers du téléphone depuis n’importe quel navigateur sur le même Wi-Fi : PC, tablette ou autre téléphone. Rien à installer sur l’autre appareil.</string>
+    <string name="web_info_wifi">Les deux appareils doivent être sur le même réseau Wi-Fi (ou connectés au point d’accès de ce téléphone). Rien ne passe par Internet.</string>
+    <string name="web_info_pc">Dans le navigateur, vous pouvez parcourir, envoyer par glisser-déposer (dossiers entiers aussi), télécharger des fichiers ou des dossiers compressés, prévisualiser photos, vidéos, musique et PDF, renommer et supprimer.</string>
+    <string name="web_info_pin">Un nouveau code est créé à chaque démarrage. Cochez « Se souvenir de ce PC » dans le navigateur pour ne plus le saisir sur cet ordinateur. Les fichiers supprimés depuis le navigateur vont dans la corbeille.</string>
+    <string name="web_idle">Arrêt automatique si inactif</string>
+    <string name="web_idle_never">Jamais</string>
+    <string name="web_idle_min">%1$d min</string>
+    <string name="web_devices">PC mémorisés</string>
+    <string name="web_devices_empty">Aucun navigateur mémorisé.</string>
+    <string name="web_device_added">Ajouté le %1$s</string>
+    <string name="web_forget">Oublier</string>
+    <string name="web_forget_all">Tout oublier</string>
 </resources>

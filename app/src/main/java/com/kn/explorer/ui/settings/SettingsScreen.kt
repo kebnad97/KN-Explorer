@@ -17,6 +17,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Palette
+import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.painterResource
+import com.kn.explorer.ui.browser.CheckBadge
+import com.kn.explorer.ui.theme.knCard
+import com.kn.explorer.util.AppIconManager
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -81,6 +96,10 @@ fun SettingsScreen() {
         }
 
         Spacer(Modifier.height(20.dp))
+        SectionTitle(Icons.Outlined.Palette, stringResource(R.string.settings_app_icon))
+        AppIconPicker()
+
+        Spacer(Modifier.height(20.dp))
         SectionTitle(Icons.Outlined.Info, stringResource(R.string.settings_about))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(KnColors.Card).padding(16.dp)) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.bodyMedium)
@@ -94,5 +113,57 @@ private fun SectionTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, 
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)) {
         Icon(icon, null, tint = KnColors.Turquoise, modifier = Modifier.padding(end = 8.dp))
         Text(text, style = MaterialTheme.typography.labelMedium, color = KnColors.Muted)
+    }
+}
+
+@Composable
+private fun AppIconPicker() {
+    val context = LocalContext.current
+    var current by remember { mutableIntStateOf(AppIconManager.current(context)) }
+    Column(Modifier.fillMaxWidth().knCard().padding(12.dp)) {
+        AppIconManager.ids.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { id ->
+                    val selected = id == current
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(18.dp))
+                            .border(
+                                if (selected) 2.dp else 1.dp,
+                                if (selected) KnColors.Turquoise else KnColors.Border,
+                                RoundedCornerShape(18.dp),
+                            )
+                            .clickable {
+                                if (!selected) {
+                                    AppIconManager.set(context, id)
+                                    current = id
+                                    Toast.makeText(context, R.string.app_icon_changed, Toast.LENGTH_LONG).show()
+                                }
+                            }
+                            .padding(8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painterResource(AppIconManager.previewRes(id)),
+                            contentDescription = "Icon $id",
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        if (selected) {
+                            CheckBadge(Modifier.align(Alignment.BottomEnd).size(20.dp))
+                        }
+                    }
+                }
+                // keep the last row's tiles the same size
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        Text(
+            stringResource(R.string.app_icon_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = KnColors.Muted,
+        )
     }
 }

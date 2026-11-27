@@ -89,7 +89,9 @@ import com.kn.explorer.ui.lists.ItemActionsSheet
 import com.kn.explorer.ui.theme.KnColors
 import com.kn.explorer.ui.theme.knCard
 import com.kn.explorer.ui.theme.tint
+import com.kn.explorer.ui.web.rememberWebAccessStarter
 import com.kn.explorer.util.FileOpener
+import com.kn.explorer.web.WebAccess
 import com.kn.explorer.util.StorageInfo
 import com.kn.explorer.util.formatSize
 import kotlinx.coroutines.launch
@@ -124,6 +126,7 @@ fun HomeScreen(
     onOpenCategory: (Category) -> Unit,
     onSearch: () -> Unit,
     onOpenApps: () -> Unit,
+    onOpenWebAccess: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -200,7 +203,15 @@ fun HomeScreen(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            WebAccessCard(onToggle = { comingSoon(8) })
+            val web by WebAccess.status.collectAsStateWithLifecycle()
+            val startWeb = rememberWebAccessStarter()
+            WebAccessCard(
+                running = web.running,
+                url = web.url,
+                pin = web.pin,
+                onOpen = onOpenWebAccess,
+                onToggle = { on -> if (on) startWeb() else WebAccess.stop(context) },
+            )
 
             if (bookmarks.isNotEmpty()) {
                 SectionTitle(stringResource(R.string.bookmarks))
@@ -378,14 +389,14 @@ private fun CategoryTile(tile: Tile, size: Long?, modifier: Modifier, onClick: (
 }
 
 @Composable
-private fun WebAccessCard(onToggle: () -> Unit) {
+private fun WebAccessCard(running: Boolean, url: String?, pin: String, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(KnColors.TurquoiseDim)
             .border(1.dp, KnColors.TurquoiseBorder, RoundedCornerShape(16.dp))
-            .clickable(onClick = onToggle)
+            .clickable(onClick = onOpen)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -396,11 +407,16 @@ private fun WebAccessCard(onToggle: () -> Unit) {
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.web_access), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.web_access_sub), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted)
+            if (running && url != null) {
+                Text(url, style = MaterialTheme.typography.bodySmall, color = KnColors.Turquoise)
+                Text(stringResource(R.string.web_pin_line, pin), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted)
+            } else {
+                Text(stringResource(R.string.web_access_sub), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted)
+            }
         }
         Switch(
-            checked = false,
-            onCheckedChange = { onToggle() },
+            checked = running,
+            onCheckedChange = onToggle,
             colors = SwitchDefaults.colors(
                 checkedTrackColor = KnColors.Turquoise,
                 checkedThumbColor = KnColors.Background,

@@ -39,6 +39,7 @@ import com.kn.explorer.ui.apps.AppsScreen
 import com.kn.explorer.ui.archive.ArchiveScreen
 import com.kn.explorer.ui.archive.LocalArchiveOpener
 import com.kn.explorer.ui.bin.BinScreen
+import com.kn.explorer.ui.web.WebAccessScreen
 import com.kn.explorer.ui.lists.CategoryScreen
 import com.kn.explorer.ui.lists.SearchScreen
 import java.io.File
@@ -118,6 +119,7 @@ fun KnApp() {
                     onOpenCategory = { nav.navigate("category/${it.name}") },
                     onSearch = { nav.navigate("search") },
                     onOpenApps = { goTo(Tab.Apps.route) },
+                    onOpenWebAccess = { nav.navigate("webaccess") },
                 )
             }
             composable(Tab.Files.route) {
@@ -126,6 +128,7 @@ fun KnApp() {
             composable(Tab.Apps.route) { AppsScreen(onOpenFolder = openFolder) }
             composable(Tab.Settings.route) { SettingsScreen() }
             composable("bin") { BinScreen(onBack = { nav.popBackStack() }) }
+            composable("webaccess") { WebAccessScreen(onBack = { nav.popBackStack() }) }
             composable(
                 "archive?path={path}",
                 arguments = listOf(navArgument("path") { type = NavType.StringType; nullable = true; defaultValue = null }),
