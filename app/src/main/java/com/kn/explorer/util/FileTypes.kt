@@ -7,7 +7,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.InsertDriveFile
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.PictureAsPdf
@@ -30,7 +30,7 @@ enum class FileKind(val icon: ImageVector, val color: Color) {
     ARCHIVE(Icons.Outlined.FolderZip, KnColors.Amber),
     APK(Icons.Outlined.Android, KnColors.Lime),
     CODE(Icons.Outlined.Code, KnColors.Muted),
-    OTHER(Icons.Outlined.InsertDriveFile, KnColors.Muted);
+    OTHER(Icons.AutoMirrored.Outlined.InsertDriveFile, KnColors.Muted);
 
     val hasThumbnail: Boolean get() = this == IMAGE || this == VIDEO
 }

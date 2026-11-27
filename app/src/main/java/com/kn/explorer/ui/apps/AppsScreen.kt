@@ -39,7 +39,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Share
@@ -417,7 +417,7 @@ private fun AppDetailsSheet(
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BigAction(Icons.Outlined.OpenInNew, stringResource(R.string.app_open), modifier = Modifier.weight(1f), onClick = onOpen)
+                BigAction(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.app_open), modifier = Modifier.weight(1f), onClick = onOpen)
                 BigAction(Icons.Outlined.Info, stringResource(R.string.app_info), modifier = Modifier.weight(1f), onClick = onInfo)
                 if (!app.isSystem) {
                     BigAction(Icons.Outlined.Delete, stringResource(R.string.app_uninstall), danger = true, modifier = Modifier.weight(1f), onClick = onUninstall)

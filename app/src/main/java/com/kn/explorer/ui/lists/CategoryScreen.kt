@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.ViewList
+import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -81,7 +81,7 @@ fun CategoryScreen(category: Category, onBack: () -> Unit, onOpenFolder: (File) 
                 }
             }
             IconButton(onClick = { grid = !grid }) {
-                Icon(if (grid) Icons.Outlined.ViewList else Icons.Outlined.GridView, stringResource(R.string.view_toggle), tint = KnColors.Muted)
+                Icon(if (grid) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView, stringResource(R.string.view_toggle), tint = KnColors.Muted)
             }
         }
         SortChips(sort) { sort = it }

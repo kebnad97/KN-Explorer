@@ -52,6 +52,16 @@ android {
     }
 }
 
+// smbj and dcerpc bring two builds of BouncyCastle (jdk15on / jdk18on) with the same classes:
+// keep only the newer one everywhere.
+configurations.all {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("org.bouncycastle:bcprov-jdk15on")).using(module("org.bouncycastle:bcprov-jdk18on:1.78.1"))
+        substitute(module("org.bouncycastle:bcpkix-jdk15on")).using(module("org.bouncycastle:bcpkix-jdk18on:1.78.1"))
+        substitute(module("org.bouncycastle:bcutil-jdk15on")).using(module("org.bouncycastle:bcutil-jdk18on:1.78.1"))
+    }
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)

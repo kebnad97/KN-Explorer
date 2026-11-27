@@ -15,7 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.outlined.DriveFileMove
+import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.foundation.layout.Box
@@ -124,7 +124,7 @@ fun ActionBar(
             onClick = onCopy,
         )
         BarAction(
-            Icons.Outlined.DriveFileMove,
+            Icons.AutoMirrored.Outlined.DriveFileMove,
             stringResource(if (toOtherPane) R.string.move_to_other else R.string.action_move),
             tint = if (toOtherPane) KnColors.Turquoise else KnColors.Text,
             onClick = onMove,
