@@ -40,6 +40,8 @@ import com.kn.explorer.ui.archive.ArchiveScreen
 import com.kn.explorer.ui.archive.LocalArchiveOpener
 import com.kn.explorer.ui.bin.BinScreen
 import com.kn.explorer.ui.web.WebAccessScreen
+import com.kn.explorer.ui.network.NetworkScreen
+import com.kn.explorer.ui.network.SmbBrowserScreen
 import com.kn.explorer.ui.lists.CategoryScreen
 import com.kn.explorer.ui.lists.SearchScreen
 import java.io.File
@@ -120,6 +122,8 @@ fun KnApp() {
                     onSearch = { nav.navigate("search") },
                     onOpenApps = { goTo(Tab.Apps.route) },
                     onOpenWebAccess = { nav.navigate("webaccess") },
+                    onOpenNetwork = { nav.navigate("network") },
+                    onOpenSmb = { id, share, path -> nav.navigate(smbRoute(id, share, path)) },
                 )
             }
             composable(Tab.Files.route) {
@@ -129,6 +133,29 @@ fun KnApp() {
             composable(Tab.Settings.route) { SettingsScreen() }
             composable("bin") { BinScreen(onBack = { nav.popBackStack() }) }
             composable("webaccess") { WebAccessScreen(onBack = { nav.popBackStack() }) }
+            composable("network") {
+                NetworkScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpen = { id, share, path -> nav.navigate(smbRoute(id, share, path)) },
+                )
+            }
+            composable(
+                "smb/{server}?share={share}&path={path}",
+                arguments = listOf(
+                    navArgument("server") { type = NavType.StringType },
+                    navArgument("share") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("path") { type = NavType.StringType; defaultValue = "" },
+                ),
+            ) { entry ->
+                SmbBrowserScreen(
+                    serverId = entry.arguments?.getString("server") ?: "",
+                    startShare = entry.arguments?.getString("share"),
+                    startPath = entry.arguments?.getString("path") ?: "",
+                    filesDir = { TabsViewModel.browserVm(owner, TabsViewModel.tabKey(tabsVm.active.value)).dir.value },
+                    onBack = { nav.popBackStack() },
+                    onOpenFolder = openFolder,
+                )
+            }
             composable(
                 "archive?path={path}",
                 arguments = listOf(navArgument("path") { type = NavType.StringType; nullable = true; defaultValue = null }),
@@ -162,3 +189,7 @@ fun KnApp() {
       }
     }
 }
+
+/** Route to a server (share list) or to a folder inside a share. */
+private fun smbRoute(serverId: String, share: String?, path: String): String =
+    "smb/${Uri.encode(serverId)}" + (if (share != null) "?share=${Uri.encode(share)}&path=${Uri.encode(path)}" else "")

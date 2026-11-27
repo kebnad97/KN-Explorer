@@ -82,6 +82,9 @@ import com.kn.explorer.data.FileItem
 import com.kn.explorer.data.RecycleBin
 import com.kn.explorer.data.StorageStats
 import com.kn.explorer.data.StorageStatsLoader
+import com.kn.explorer.data.smb.SmbStore
+import androidx.compose.material.icons.outlined.FolderShared
+import androidx.compose.material.icons.outlined.Lan
 import com.kn.explorer.data.UserStore
 import com.kn.explorer.ui.browser.FileRow
 import com.kn.explorer.ui.browser.PropertiesSheet
@@ -127,6 +130,8 @@ fun HomeScreen(
     onSearch: () -> Unit,
     onOpenApps: () -> Unit,
     onOpenWebAccess: () -> Unit,
+    onOpenNetwork: () -> Unit,
+    onOpenSmb: (serverId: String, share: String, path: String) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -212,6 +217,9 @@ fun HomeScreen(
                 onOpen = onOpenWebAccess,
                 onToggle = { on -> if (on) startWeb() else WebAccess.stop(context) },
             )
+
+            Spacer(Modifier.height(10.dp))
+            NetworkCard(onOpen = onOpenNetwork, onOpenSmb = onOpenSmb)
 
             if (bookmarks.isNotEmpty()) {
                 SectionTitle(stringResource(R.string.bookmarks))
@@ -425,6 +433,49 @@ private fun WebAccessCard(running: Boolean, url: String?, pin: String, onOpen: (
                 uncheckedBorderColor = KnColors.Border,
             ),
         )
+    }
+}
+
+/** Windows / NAS shares: opens the Network screen; pinned network folders open directly. */
+@Composable
+private fun NetworkCard(onOpen: () -> Unit, onOpenSmb: (String, String, String) -> Unit) {
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { SmbStore.load(context) }
+    val servers by SmbStore.servers.collectAsStateWithLifecycle()
+    val pins by SmbStore.bookmarks.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxWidth().knCard().clickable(onClick = onOpen).padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(KnColors.Blue.tint()),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Outlined.Lan, null, tint = KnColors.Blue) }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.smb_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (servers.isEmpty()) stringResource(R.string.smb_home_empty)
+                    else context.resources.getQuantityString(R.plurals.smb_servers_count, servers.size, servers.size),
+                    style = MaterialTheme.typography.bodySmall, color = KnColors.Muted,
+                )
+            }
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = KnColors.Muted)
+        }
+        if (pins.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(pins, key = { it.serverId + it.share + it.path }) { b ->
+                    Row(
+                        Modifier.clip(RoundedCornerShape(12.dp)).background(KnColors.CardHigh)
+                            .clickable { onOpenSmb(b.serverId, b.share, b.path) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Outlined.FolderShared, null, tint = KnColors.Blue, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(b.label, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                    }
+                }
+            }
+        }
     }
 }
 

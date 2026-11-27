@@ -12,8 +12,8 @@ android {
         applicationId = "com.kn.explorer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
-        versionName = "0.8.3"
+        versionCode = 15
+        versionName = "0.8.4"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -42,6 +42,11 @@ android {
                 "/META-INF/NOTICE*",
                 "/META-INF/DEPENDENCIES",
                 "/META-INF/versions/9/module-info.class",
+                "/META-INF/versions/9/OSGI-INF/MANIFEST.MF",
+                "/META-INF/*.SF",
+                "/META-INF/*.DSA",
+                "/META-INF/*.RSA",
+                "/META-INF/INDEX.LIST",
             )
         }
     }
@@ -71,6 +76,9 @@ dependencies {
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("com.google.zxing:core:3.5.3")
     implementation("org.jmdns:jmdns:3.5.9")
+    // SMB2/3 (Windows shares, NAS) + share listing
+    implementation("com.hierynomus:smbj:0.13.0")
+    implementation("com.rapid7.client:dcerpc:0.12.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("io.coil-kt:coil-video:2.7.0")
     debugImplementation("androidx.compose.ui:ui-tooling")

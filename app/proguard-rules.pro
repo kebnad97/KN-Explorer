@@ -12,3 +12,13 @@
 -keep class net.lingala.zip4j.** { *; }
 -keep class com.github.junrar.** { *; }
 -keep class javax.jmdns.** { *; }
+
+# SMB
+-keep class com.hierynomus.** { *; }
+-keep class com.rapid7.client.** { *; }
+-keep class net.engio.mbassy.** { *; }
+-dontwarn org.bouncycastle.**
+-dontwarn com.hierynomus.**
+-dontwarn net.engio.mbassy.**
+-dontwarn org.ietf.jgss.**
+-dontwarn javax.el.**
