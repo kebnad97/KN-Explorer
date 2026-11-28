@@ -1,5 +1,7 @@
 package com.kn.explorer.ui.bin
 
+import androidx.compose.runtime.mutableIntStateOf
+import com.kn.explorer.ui.tools.Pill
 import com.kn.explorer.ui.common.Help
 import com.kn.explorer.ui.common.HelpButton
 import android.text.format.DateFormat
@@ -87,6 +89,21 @@ fun BinScreen(onBack: () -> Unit) {
             color = KnColors.Muted,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
+        var keep by remember { mutableIntStateOf(RecycleBin.keepDays) }
+        Text(
+            stringResource(R.string.bin_keep),
+            style = MaterialTheme.typography.labelMedium, color = KnColors.Muted,
+            modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 4.dp),
+        )
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RecycleBin.DAY_CHOICES.forEach { d ->
+                Pill(
+                    if (d == 0) stringResource(R.string.bin_keep_never) else stringResource(R.string.bin_keep_days, d),
+                    d == keep,
+                ) { keep = d; RecycleBin.keepDays = d }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
 
         val list = entries
         when {

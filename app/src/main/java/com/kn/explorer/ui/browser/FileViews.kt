@@ -113,14 +113,20 @@ fun FileRow(
     secondLine: String? = null,
     onMore: (() -> Unit)? = null,
     drag: DragHooks? = null,
+    dropPane: Int = -1,
 ) {
     val context = LocalContext.current
     val gate = remember { DragGate() }
+    val isDrop = dropPane >= 0 && item.isDirectory
+    val tgt = if (isDrop) PaneDrag.target.value else null
+    val dropHere = tgt != null && tgt.pane == dropPane && tgt.folder == item.path
     Column(modifier) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .then(if (selected) Modifier.knCard(selected = true, radius = 14.dp) else Modifier.clip(RoundedCornerShape(14.dp)))
+                .then(if (dropHere) Modifier.background(KnColors.TurquoiseDim).border(1.5.dp, KnColors.Turquoise, RoundedCornerShape(14.dp)) else Modifier)
+                .then(if (isDrop) Modifier.dropSlot(dropPane, item.path) else Modifier)
                 .paneDrag(drag, gate)
                 .combinedClickable(
                     onClick = { if (gate.suppress) gate.suppress = false else onClick() },
@@ -164,13 +170,17 @@ fun FileRow(
 @Composable
 fun FileGridCell(
     item: FileItem, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit,
-    modifier: Modifier = Modifier, drag: DragHooks? = null,
+    modifier: Modifier = Modifier, drag: DragHooks? = null, dropPane: Int = -1,
 ) {
     val context = LocalContext.current
     val gate = remember { DragGate() }
+    val isDrop = dropPane >= 0 && item.isDirectory
+    val tgt = if (isDrop) PaneDrag.target.value else null
+    val dropHere = tgt != null && tgt.pane == dropPane && tgt.folder == item.path
     Column(
         modifier
-            .knCard(selected = selected, radius = 14.dp)
+            .knCard(selected = selected || dropHere, radius = 14.dp)
+            .then(if (isDrop) Modifier.dropSlot(dropPane, item.path) else Modifier)
             .paneDrag(drag, gate)
             .combinedClickable(
                 onClick = { if (gate.suppress) gate.suppress = false else onClick() },

@@ -143,7 +143,7 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
     var propsFor by remember { mutableStateOf<List<File>?>(null) }
     var showCompress by remember { mutableStateOf(false) }
     var tagTargets by remember { mutableStateOf<List<File>?>(null) }
-    var dropReq by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var dropReq by remember { mutableStateOf<DropReq?>(null) }
     var rootOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     var bulkTargets by remember { mutableStateOf<List<File>?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -295,13 +295,13 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                     val side = when (orient) { 1 -> true; 2 -> false; else -> maxWidth > maxHeight }
                     if (side) {
                         Row(Modifier.fillMaxSize()) {
-                            Pane(vmA, compact = true, tag = "1", highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, onDrop = { f, t -> dropReq = f to t }, modifier = Modifier.weight(1f).fillMaxHeight())
-                            Pane(vmB, compact = true, tag = "2", highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, onDrop = { f, t -> dropReq = f to t }, modifier = Modifier.weight(1f).fillMaxHeight())
+                            Pane(vmA, compact = true, tag = "1", highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, onDrop = { f, t, folder -> dropReq = DropReq(f, t, folder) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                            Pane(vmB, compact = true, tag = "2", highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, onDrop = { f, t, folder -> dropReq = DropReq(f, t, folder) }, modifier = Modifier.weight(1f).fillMaxHeight())
                         }
                     } else {
                         Column(Modifier.fillMaxSize()) {
-                            Pane(vmA, compact = true, tag = "1", highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, onDrop = { f, t -> dropReq = f to t }, modifier = Modifier.weight(1f).fillMaxWidth())
-                            Pane(vmB, compact = true, tag = "2", highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, onDrop = { f, t -> dropReq = f to t }, modifier = Modifier.weight(1f).fillMaxWidth())
+                            Pane(vmA, compact = true, tag = "1", highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, onDrop = { f, t, folder -> dropReq = DropReq(f, t, folder) }, modifier = Modifier.weight(1f).fillMaxWidth())
+                            Pane(vmB, compact = true, tag = "2", highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, onDrop = { f, t, folder -> dropReq = DropReq(f, t, folder) }, modifier = Modifier.weight(1f).fillMaxWidth())
                         }
                     }
                 }
@@ -408,20 +408,21 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
             onDismiss = { showCompress = false },
         )
     }
-    dropReq?.let { (f, t) ->
-        val src = if (f == 0) vmA else vmB
-        val dst = if (t == 0) vmA else vmB
+    dropReq?.let { req ->
+        val src = if (req.from == 0) vmA else vmB
+        val dst = if (req.to == 0) vmA else vmB
+        val destDir = req.folder?.let { File(it) } ?: dst.dir.value
         val n = src.selected.collectAsStateWithLifecycle().value.size
         AlertDialog(
             onDismissRequest = { dropReq = null },
             containerColor = KnColors.Sheet,
             title = { Text(stringResource(R.string.dual_drop_title)) },
-            text = { Text(stringResource(R.string.dual_drop_text, n, dst.dir.value.name.ifEmpty { "/" })) },
+            text = { Text(stringResource(R.string.dual_drop_text, n, destDir.name.ifEmpty { "/" })) },
             confirmButton = {
                 Row {
                     TextButton(onClick = { dropReq = null }) { Text(stringResource(R.string.cancel), color = KnColors.Muted) }
-                    TextButton(onClick = { src.sendSelectionTo(dst.dir.value, move = true); dropReq = null }) { Text(stringResource(R.string.action_move), color = KnColors.Turquoise) }
-                    TextButton(onClick = { src.sendSelectionTo(dst.dir.value, move = false); dropReq = null }) { Text(stringResource(R.string.action_copy), color = KnColors.Turquoise) }
+                    TextButton(onClick = { src.sendSelectionTo(destDir, move = true); dropReq = null }) { Text(stringResource(R.string.action_move), color = KnColors.Turquoise) }
+                    TextButton(onClick = { src.sendSelectionTo(destDir, move = false); dropReq = null }) { Text(stringResource(R.string.action_copy), color = KnColors.Turquoise) }
                 }
             },
         )
@@ -441,6 +442,9 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
     }
 }
 
+/** A pending drag-and-drop: files from panel [from] to panel [to], or into [folder] inside it. */
+private data class DropReq(val from: Int, val to: Int, val folder: String?)
+
 /** One folder view. In split screen it is [compact] and shows a turquoise frame when [highlighted]. */
 @Composable
 private fun Pane(
@@ -450,7 +454,7 @@ private fun Pane(
     onActivate: () -> Unit,
     modifier: Modifier,
     tag: String? = null,
-    onDrop: (Int, Int) -> Unit = { _, _ -> },
+    onDrop: (Int, Int, String?) -> Unit = { _, _, _ -> },
 ) {
     val context = LocalContext.current
     val paneIdx = tag?.toIntOrNull()?.minus(1) ?: -1
@@ -494,13 +498,13 @@ private fun Pane(
         if (paneIdx < 0) null else DragHooks(
             onStart = { at ->
                 if (item.path !in vm.selected.value) vm.toggleSelect(item.path)
-                PaneDrag.begin(paneIdx, vm.selected.value.size, at)
+                PaneDrag.begin(paneIdx, vm.selected.value, at)
             },
             onMove = { d -> PaneDrag.pos.value = PaneDrag.pos.value + d },
             onEnd = {
-                val to = PaneDrag.hover
+                val t = PaneDrag.target.value
                 PaneDrag.end()
-                if (to != null) onDrop(paneIdx, to)
+                if (t != null) onDrop(paneIdx, t.pane, t.folder)
             },
         )
     }
@@ -565,7 +569,7 @@ private fun Pane(
                             items(ds.items, key = { it.path }) { item ->
                                 FileRow(
                                     item, item.path in selected, { onItemClick(item) }, { vm.toggleSelect(item.path) }, Modifier.animateItem(),
-                                    drag = dragFor(item),
+                                    drag = dragFor(item), dropPane = paneIdx,
                                     onMore = {
                                         // ⋮ selects just this item and shows the action bar
                                         vm.clearSelection()
@@ -583,7 +587,7 @@ private fun Pane(
                             modifier = Modifier.fillMaxSize(),
                         ) {
                             items(ds.items, key = { it.path }) { item ->
-                                FileGridCell(item, item.path in selected, { onItemClick(item) }, { vm.toggleSelect(item.path) }, Modifier.animateItem(), drag = dragFor(item))
+                                FileGridCell(item, item.path in selected, { onItemClick(item) }, { vm.toggleSelect(item.path) }, Modifier.animateItem(), drag = dragFor(item), dropPane = paneIdx)
                             }
                         }
                     }

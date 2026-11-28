@@ -17,10 +17,16 @@ data class BinEntry(
     val size: Long,
 )
 
-/** Deleted files go to /storage/emulated/0/.KNExplorer/Trash and are kept 30 days. */
+/** Deleted files go to /storage/emulated/0/.KNExplorer/Trash and are kept for the number of days chosen (default 30, 0 = never purge). */
 object RecycleBin {
 
-    private val KEEP_MS = TimeUnit.DAYS.toMillis(30)
+    private fun prefs() = com.kn.explorer.data.remote.AppContext.app.getSharedPreferences("bin", 0)
+    val DAY_CHOICES = listOf(7, 30, 90, 0)
+    var keepDays: Int
+        get() = prefs().getInt("days", 30)
+        set(v) { prefs().edit().putInt("days", v).apply() }
+    /** Epoch millis after which an item is purged, or Long.MAX_VALUE when purging is off. */
+    private fun cutoffAge(): Long = if (keepDays <= 0) Long.MAX_VALUE else TimeUnit.DAYS.toMillis(keepDays.toLong())
     private val dir: File get() = File(Environment.getExternalStorageDirectory(), ".KNExplorer/Trash")
     private val index: File get() = File(dir, "index.json")
     private val lock = Any()
@@ -77,11 +83,12 @@ object RecycleBin {
         OpResult(ok, failed)
     }
 
-    /** Also removes entries older than 30 days. */
+    /** Also removes entries older than the retention period. */
     suspend fun list(): List<BinEntry> = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         val all = read()
-        val (expired, keep) = all.partition { now - it.deletedAt > KEEP_MS || !fileOf(it).exists() }
+        val maxAge = cutoffAge()
+        val (expired, keep) = all.partition { now - it.deletedAt > maxAge || !fileOf(it).exists() }
         if (expired.isNotEmpty()) {
             expired.forEach { fileOf(it).deleteRecursively() }
             write(keep)
@@ -113,6 +120,13 @@ object RecycleBin {
         }
         write(remaining)
         OpResult(ok, 0)
+    }
+
+    /** Deletes what is older than the retention period; returns how many items went. Safe to call any time. */
+    suspend fun purgeExpired(): Int {
+        val before = read().size
+        list()
+        return before - read().size
     }
 
     suspend fun empty(): OpResult = deleteForever(read().map { it.id }.toSet())

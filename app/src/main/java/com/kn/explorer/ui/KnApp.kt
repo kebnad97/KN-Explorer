@@ -159,6 +159,7 @@ fun KnApp() {
             composable("analyzer") { com.kn.explorer.ui.tools.AnalyzerScreen(onBack = { nav.popBackStack() }, onOpenFolder = { f -> nav.popBackStack(); openFolder(f) }) }
             composable("vault") { com.kn.explorer.ui.tools.VaultScreen(onBack = { nav.popBackStack() }) }
             composable("compare") { com.kn.explorer.ui.tools.CompareScreen(onBack = { nav.popBackStack() }) }
+            composable("organize") { com.kn.explorer.ui.tools.OrganizeScreen(onBack = { nav.popBackStack() }) }
             composable("tags") { com.kn.explorer.ui.tools.TagsScreen(onBack = { nav.popBackStack() }, onOpenFolder = { f -> nav.popBackStack(); openFolder(f) }) }
             composable("bin") { BinScreen(onBack = { nav.popBackStack() }) }
             composable("webaccess") { WebAccessScreen(onBack = { nav.popBackStack() }) }

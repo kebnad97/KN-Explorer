@@ -1,5 +1,6 @@
 package com.kn.explorer.ui.home
 
+import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.Lock
@@ -630,7 +631,7 @@ private fun UtilsCard(go: (String) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ToolTile(Icons.Outlined.CompareArrows, stringResource(R.string.compare_title), KnColors.Green, Modifier.weight(1f)) { go("compare") }
             ToolTile(Icons.Outlined.Bookmark, stringResource(R.string.tags_title), KnColors.Red, Modifier.weight(1f)) { go("tags") }
-            Spacer(Modifier.weight(1f))
+            ToolTile(Icons.Outlined.AutoFixHigh, stringResource(R.string.org_short), KnColors.Indigo, Modifier.weight(1f)) { go("organize") }
         }
     }
 }
