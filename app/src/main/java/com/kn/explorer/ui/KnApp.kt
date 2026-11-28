@@ -167,6 +167,7 @@ fun KnApp() {
                 )
             }
             composable("smbimage") { com.kn.explorer.ui.network.SmbImageViewer(onBack = { nav.popBackStack() }) }
+            composable("smbplayer") { com.kn.explorer.ui.network.SmbPlayerScreen(onBack = { nav.popBackStack() }) }
             composable("smbpdf") { com.kn.explorer.ui.network.SmbPdfViewer(onBack = { nav.popBackStack() }) }
             composable(
                 "archive?path={path}",

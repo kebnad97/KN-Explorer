@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -106,7 +107,7 @@ private fun openExternally(context: Context, scope: kotlinx.coroutines.Coroutine
 }
 
 @Composable
-private fun ViewerBar(title: String, subtitle: String?, onBack: () -> Unit, onOpenWith: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ViewerBar(title: String, subtitle: String?, onBack: () -> Unit, onOpenWith: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().background(Color(0xB3000000)).statusBarsPadding().padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -116,8 +117,10 @@ private fun ViewerBar(title: String, subtitle: String?, onBack: () -> Unit, onOp
             Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 1)
             if (subtitle != null) Text(subtitle, color = Color(0xFFB0BEC0), style = MaterialTheme.typography.bodySmall, maxLines = 1)
         }
-        IconButton(onClick = onOpenWith) {
-            Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.open_with), tint = Color.White)
+        androidx.compose.material3.TextButton(onClick = onOpenWith) {
+            Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, tint = Color.White, modifier = Modifier.size(18.dp))
+            androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.open_with), color = Color.White, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

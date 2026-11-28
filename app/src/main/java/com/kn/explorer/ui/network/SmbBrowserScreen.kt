@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Delete
@@ -223,6 +224,29 @@ fun SmbBrowserScreen(
         if (uris.isNotEmpty()) upload(uris.map { UploadSource.Picked(it) })
     }
 
+    /** "Open with": pick any app. Videos and music are streamed to it, other files are downloaded to a temporary copy first. */
+    fun openWith(e: SmbEntry) {
+        val s = server ?: return
+        val sh = share ?: return
+        val mime = FileOpener.mimeOf(File(e.name))
+        val kind = FileTypes.kindOf(FileItem(e.path, e.name, false, e.size, e.mtime, 0, false))
+        if (kind == FileKind.VIDEO || kind == FileKind.AUDIO) {
+            try {
+                context.startActivity(
+                    Intent.createChooser(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(SmbStreamServer.urlFor(s, sh, e, mime)), mime), context.getString(R.string.open_with))
+                )
+                return
+            } catch (x: Exception) {
+                // no app takes a stream: fall through to the download
+            }
+        }
+        val cache = File(context.cacheDir, "smb").apply { deleteRecursively(); mkdirs() }
+        runOp(R.string.smb_opening) { onF ->
+            val (_, made) = Smb.download(s, sh, listOf(e), cache, onF)
+            made.firstOrNull()?.let { FileOpener.open(context, it) }
+        }
+    }
+
     /** Videos, music, photos and PDFs open straight from the share; everything else is downloaded to the cache first. */
     fun openEntry(e: SmbEntry) {
         val s = server ?: return
@@ -231,14 +255,17 @@ fun SmbBrowserScreen(
         val kind = FileTypes.kindOf(fake)
         val mime = FileOpener.mimeOf(File(e.name))
         if (kind == FileKind.VIDEO || kind == FileKind.AUDIO) {
-            val url = SmbStreamServer.urlFor(s, sh, e, mime)
-            try {
-                context.startActivity(
-                    Intent.createChooser(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), mime), context.getString(R.string.open_with))
-                )
+            // Built-in player: streams from the share, plays the other videos / songs of the folder next
+            val same = entries.orEmpty().filter {
+                !it.isDirectory && FileTypes.kindOf(FileItem(it.path, it.name, false, it.size, it.mtime, 0, false)) == kind
+            }
+            val at = same.indexOfFirst { it.path == e.path }
+            if (at >= 0) {
+                com.kn.explorer.ui.network.SmbPlayerState.apply {
+                    this.server = s; this.share = sh; this.items = same; index = at; video = kind == FileKind.VIDEO
+                }
+                onView("smbplayer")
                 return
-            } catch (x: Exception) {
-                // no player that accepts a stream: fall back to download
             }
         }
         // Photos and PDFs open in the built-in viewers and are streamed, not downloaded
@@ -368,6 +395,10 @@ fun SmbBrowserScreen(
                             Modifier.fillMaxWidth().knCard(radius = 20.dp, color = KnColors.CardHigh).padding(vertical = 8.dp),
                             horizontalArrangement = Arrangement.SpaceEvenly,
                         ) {
+                            SmbBarButton(
+                                Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.open_with), KnColors.Text,
+                                enabled = chosen.size == 1 && !chosen[0].isDirectory,
+                            ) { chosen.firstOrNull()?.let { openWith(it) } }
                             SmbBarButton(Icons.Outlined.Download, stringResource(R.string.smb_download), KnColors.Turquoise) { askDest = chosen }
                             SmbBarButton(Icons.Outlined.DriveFileRenameOutline, stringResource(R.string.action_rename), KnColors.Text, enabled = chosen.size == 1) {
                                 renameTarget = chosen.firstOrNull()
@@ -542,7 +573,7 @@ private fun SmbBarButton(
 ) {
     Column(
         Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, tint = if (enabled) tint else KnColors.Muted, modifier = Modifier.size(22.dp))
