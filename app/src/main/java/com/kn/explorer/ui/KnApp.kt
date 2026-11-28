@@ -147,6 +147,7 @@ fun KnApp() {
                     onOpenNetwork = { nav.navigate("network") },
                     onOpenSmb = { id, share, path -> nav.navigate(smbRoute(id, share, path)) },
                     onOpenTransfers = { UiRequests.transfersTab = it; nav.navigate("transfers") },
+                    onOpenRoute = { nav.navigate(it) },
                 )
             }
             composable(Tab.Files.route) {
@@ -154,6 +155,11 @@ fun KnApp() {
             }
             composable(Tab.Apps.route) { AppsScreen(onOpenFolder = openFolder) }
             composable(Tab.Settings.route) { SettingsScreen() }
+            composable("cleaner") { com.kn.explorer.ui.tools.CleanerScreen(onBack = { nav.popBackStack() }) }
+            composable("analyzer") { com.kn.explorer.ui.tools.AnalyzerScreen(onBack = { nav.popBackStack() }, onOpenFolder = { f -> nav.popBackStack(); openFolder(f) }) }
+            composable("vault") { com.kn.explorer.ui.tools.VaultScreen(onBack = { nav.popBackStack() }) }
+            composable("compare") { com.kn.explorer.ui.tools.CompareScreen(onBack = { nav.popBackStack() }) }
+            composable("tags") { com.kn.explorer.ui.tools.TagsScreen(onBack = { nav.popBackStack() }, onOpenFolder = { f -> nav.popBackStack(); openFolder(f) }) }
             composable("bin") { BinScreen(onBack = { nav.popBackStack() }) }
             composable("webaccess") { WebAccessScreen(onBack = { nav.popBackStack() }) }
             composable("transfers") { com.kn.explorer.ui.network.TransfersScreen(onBack = { nav.popBackStack() }) }

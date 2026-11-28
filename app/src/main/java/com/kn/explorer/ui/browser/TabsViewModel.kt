@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.StateFlow
 class TabsViewModel : ViewModel() {
     private var nextId = 1
 
+    /** Split screen is switched on once by itself on wide screens. */
+    var autoSplitDone = false
+
     private val _tabs = MutableStateFlow(listOf(0))
     val tabs: StateFlow<List<Int>> = _tabs
 

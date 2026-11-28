@@ -1,5 +1,7 @@
 package com.kn.explorer.ui.browser
 
+import com.kn.explorer.data.FileOps
+import kotlinx.coroutines.launch
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -133,7 +135,17 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
     var renameTarget by remember { mutableStateOf<File?>(null) }
     var propsFor by remember { mutableStateOf<List<File>?>(null) }
     var showCompress by remember { mutableStateOf(false) }
+    var tagTargets by remember { mutableStateOf<List<File>?>(null) }
+    var bulkTargets by remember { mutableStateOf<List<File>?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
+    LaunchedEffect(wide) {
+        if (wide && !tabsVm.autoSplitDone && com.kn.explorer.data.HomePrefs.tabletSplit) {
+            tabsVm.autoSplitDone = true
+            if (!split) tabsVm.toggleSplit()
+        }
+    }
     LaunchedEffect(vmA, vmB) {
         merge(vmA.events, vmB.events).collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     }
@@ -156,6 +168,22 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                     onSelectAll = { vm.selectAll() },
                     onRename = { renameTarget = vm.selectedFiles().firstOrNull() },
                     onInfo = { propsFor = vm.selectedFiles() },
+                    onPinToHome = vm.selectedFiles().singleOrNull()?.takeIf { it.isDirectory }?.let { dir ->
+                        {
+                            if (!com.kn.explorer.widget.Shortcuts.pinFolder(context, dir)) Toast.makeText(context, R.string.widget_pin_manual, Toast.LENGTH_LONG).show()
+                            vm.clearSelection()
+                        }
+                    },
+                    onTag = { tagTargets = vm.selectedFiles() },
+                    onBulkRename = if (selected.size > 1) { { bulkTargets = vm.selectedFiles() } } else null,
+                    onVault = {
+                        val fs = vm.selectedFiles()
+                        scope.launch {
+                            val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.kn.explorer.data.Vault.add(fs) }
+                            Toast.makeText(context, context.getString(R.string.vault_moved, n), Toast.LENGTH_SHORT).show()
+                            vm.clearSelection(); vm.refresh()
+                        }
+                    },
                     onSendToPc = if (webStatus.running) {
                         {
                             LiveHub.sendToPc(vm.selectedFiles())
@@ -319,6 +347,16 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
             onConfirm = { vm.createFolder(it); showNewFolder = false },
             onDismiss = { showNewFolder = false },
         )
+    }
+    tagTargets?.let { com.kn.explorer.ui.tools.TagDialog(it) { tagTargets = null } }
+    bulkTargets?.let { fs ->
+        com.kn.explorer.ui.tools.BulkRenameDialog(fs, onConfirm = { plan ->
+            bulkTargets = null
+            scope.launch {
+                plan.forEach { (f, n) -> FileOps.rename(f, n) }
+                vm.clearSelection(); vm.refresh()
+            }
+        }, onDismiss = { bulkTargets = null })
     }
     propsFor?.let { files -> PropertiesSheet(files) { propsFor = null } }
     if (showCompress) {

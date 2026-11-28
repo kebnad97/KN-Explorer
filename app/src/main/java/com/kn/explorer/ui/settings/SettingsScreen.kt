@@ -117,6 +117,9 @@ fun SettingsScreen() {
         SectionTitle(Icons.Outlined.Widgets, stringResource(R.string.settings_widgets), Help.WIDGETS)
         com.kn.explorer.widget.WidgetsSection()
 
+        Spacer(Modifier.height(12.dp))
+        com.kn.explorer.ui.tools.TabletSplitSetting()
+
         Spacer(Modifier.height(20.dp))
         SectionTitle(Icons.Outlined.Info, stringResource(R.string.settings_about))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(KnColors.Card).padding(16.dp)) {

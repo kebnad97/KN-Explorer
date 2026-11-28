@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** What the Home screen shows and in which order. */
 object HomePrefs {
-    val sections = listOf("storage", "categories", "web", "network", "tools", "bookmarks", "recents")
+    val sections = listOf("storage", "categories", "web", "network", "tools", "utils", "bookmarks", "recents")
     private fun p() = AppContext.app.getSharedPreferences("home", 0)
 
     private val _order = MutableStateFlow(readOrder())
@@ -37,8 +37,13 @@ object HomePrefs {
         _hiddenTiles.value = if (on) _hiddenTiles.value - name else _hiddenTiles.value + name
         p().edit().putString("hiddenTiles", _hiddenTiles.value.joinToString(",")).apply()
     }
+    var tabletSplit: Boolean
+        get() = p().getBoolean("tabletSplit", true)
+        set(v) { p().edit().putBoolean("tabletSplit", v).apply() }
+
     fun reset() {
-        p().edit().clear().apply()
+        val ts = tabletSplit
+        p().edit().clear().putBoolean("tabletSplit", ts).apply()
         _order.value = sections; _hidden.value = emptySet(); _hiddenTiles.value = emptySet()
     }
 }

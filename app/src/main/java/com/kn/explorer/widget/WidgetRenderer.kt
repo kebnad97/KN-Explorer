@@ -43,9 +43,31 @@ object WidgetRenderer {
             "shortcuts" -> shortcuts(c, w, id, accent)
             else -> files(c, w, id, accent)
         }
+        rv.setImageViewResource(R.id.bg, when (w.radius) { 0 -> R.drawable.widget_bg_s; 1 -> R.drawable.widget_bg_m; else -> R.drawable.widget_bg })
+        rv.setInt(R.id.bg, "setColorFilter", WidgetStore.bgColor(w))
         rv.setInt(R.id.bg, "setImageAlpha", alpha)
+        style(rv, w)
         mgr.updateAppWidget(id, rv)
         if (w.kind == "folder" || w.kind == "recent") mgr.notifyAppWidgetViewDataChanged(id, R.id.grid)
+    }
+
+    private fun style(rv: RemoteViews, w: WidgetCfg) {
+        val t = WidgetStore.textColor(w); val m = WidgetStore.mutedColor(w); val k = WidgetStore.scale(w)
+        when (w.kind) {
+            "storage" -> {
+                rv.setTextColor(R.id.title, t); rv.setTextColor(R.id.free, t); rv.setTextColor(R.id.used, m)
+                rv.setTextViewTextSize(R.id.title, android.util.TypedValue.COMPLEX_UNIT_SP, 15f * k)
+                rv.setTextViewTextSize(R.id.used, android.util.TypedValue.COMPLEX_UNIT_SP, 12f * k)
+                rv.setTextViewTextSize(R.id.free, android.util.TypedValue.COMPLEX_UNIT_SP, 12f * k)
+            }
+            "shortcuts" -> intArrayOf(R.id.s0t, R.id.s1t, R.id.s2t, R.id.s3t, R.id.s4t).forEach {
+                rv.setTextColor(it, t); rv.setTextViewTextSize(it, android.util.TypedValue.COMPLEX_UNIT_SP, 10f * k)
+            }
+            else -> {
+                rv.setTextColor(R.id.empty, m)
+                rv.setTextViewTextSize(R.id.title, android.util.TypedValue.COMPLEX_UNIT_SP, 15f * k)
+            }
+        }
     }
 
     private fun files(c: Context, w: WidgetCfg, id: Int, accent: Int): RemoteViews {
@@ -55,6 +77,7 @@ object WidgetRenderer {
             else File(w.folder).name.ifBlank { c.getString(R.string.storage_internal) }
         }
         rv.setTextViewText(R.id.title, title)
+        rv.setTextColor(R.id.title, WidgetStore.textColor(w))
         rv.setInt(R.id.hicon, "setColorFilter", accent)
         rv.setImageViewResource(R.id.hicon, if (w.kind == "recent") R.drawable.ic_w_file else R.drawable.ic_w_folder)
         val svc = Intent(c, WidgetService::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)

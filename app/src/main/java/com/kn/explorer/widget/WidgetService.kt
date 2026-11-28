@@ -31,6 +31,10 @@ class WidgetService : RemoteViewsService() {
             val f = files.getOrNull(i) ?: return RemoteViews(c.packageName, R.layout.widget_item)
             val rv = RemoteViews(c.packageName, R.layout.widget_item)
             rv.setTextViewText(R.id.name, f.name)
+            val k = WidgetStore.scale(cfg)
+            rv.setTextColor(R.id.name, WidgetStore.textColor(cfg)); rv.setTextColor(R.id.meta, WidgetStore.mutedColor(cfg))
+            rv.setTextViewTextSize(R.id.name, android.util.TypedValue.COMPLEX_UNIT_SP, 13f * k)
+            rv.setTextViewTextSize(R.id.meta, android.util.TypedValue.COMPLEX_UNIT_SP, 11f * k)
             val meta = if (!cfg.showDetails) "" else {
                 val d = DateFormat.getMediumDateFormat(c).format(Date(f.lastModified()))
                 if (f.isDirectory) d else Formatter.formatShortFileSize(c, f.length()) + " · " + d

@@ -1,5 +1,10 @@
 package com.kn.explorer.ui.home
 
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.CompareArrows
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.PieChart
+import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.runtime.key
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Cloud
@@ -143,6 +148,7 @@ fun HomeScreen(
     onOpenNetwork: () -> Unit,
     onOpenSmb: (serverId: String, share: String, path: String) -> Unit,
     onOpenTransfers: (tab: Int) -> Unit = {},
+    onOpenRoute: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -248,6 +254,7 @@ fun HomeScreen(
 
                         }
                         "tools" -> ToolsCard(onOpenNetwork, onOpenTransfers)
+                        "utils" -> UtilsCard(onOpenRoute)
                         "bookmarks" -> {
                     if (bookmarks.isNotEmpty()) {
                         SectionTitle(stringResource(R.string.bookmarks))
@@ -557,6 +564,7 @@ private fun sectionLabel(id: String): Int = when (id) {
     "web" -> R.string.web_access
     "network" -> R.string.home_sec_network
     "tools" -> R.string.home_tools
+    "utils" -> R.string.home_utils
     "bookmarks" -> R.string.bookmarks
     else -> R.string.recent_files
 }
@@ -606,4 +614,23 @@ private fun HomeCustomizeDialog(onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.help_close), color = KnColors.Turquoise) } },
         dismissButton = { TextButton(onClick = { HomePrefs.reset() }) { Text(stringResource(R.string.home_reset), color = KnColors.Muted) } },
     )
+}
+
+/** Cleaner, storage analyzer, vault, folder compare and tags. */
+@Composable
+private fun UtilsCard(go: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        SectionTitle(stringResource(R.string.home_utils))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ToolTile(Icons.Outlined.CleaningServices, stringResource(R.string.cleaner_title), KnColors.Amber, Modifier.weight(1f)) { go("cleaner") }
+            ToolTile(Icons.Outlined.PieChart, stringResource(R.string.analyzer_short), KnColors.Blue, Modifier.weight(1f)) { go("analyzer") }
+            ToolTile(Icons.Outlined.Lock, stringResource(R.string.vault_title), KnColors.Purple, Modifier.weight(1f)) { go("vault") }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ToolTile(Icons.Outlined.CompareArrows, stringResource(R.string.compare_title), KnColors.Green, Modifier.weight(1f)) { go("compare") }
+            ToolTile(Icons.Outlined.Bookmark, stringResource(R.string.tags_title), KnColors.Red, Modifier.weight(1f)) { go("tags") }
+            Spacer(Modifier.weight(1f))
+        }
+    }
 }

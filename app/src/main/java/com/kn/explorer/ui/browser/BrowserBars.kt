@@ -61,6 +61,10 @@ fun SelectionTopBar(
     onRename: () -> Unit,
     onInfo: () -> Unit,
     onSendToPc: (() -> Unit)? = null,
+    onPinToHome: (() -> Unit)? = null,
+    onTag: (() -> Unit)? = null,
+    onBulkRename: (() -> Unit)? = null,
+    onVault: (() -> Unit)? = null,
 ) {
     var menu by remember { mutableStateOf(false) }
     Row(
@@ -91,6 +95,28 @@ fun SelectionTopBar(
                     leadingIcon = { Icon(Icons.Outlined.Info, null) },
                     onClick = { menu = false; onInfo() },
                 )
+                if (onTag != null) DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tag_action)) },
+                    leadingIcon = { Icon(Icons.Outlined.Info, null, tint = KnColors.Turquoise) },
+                    onClick = { menu = false; onTag() },
+                )
+                if (onBulkRename != null) DropdownMenuItem(
+                    text = { Text(stringResource(R.string.bulk_action)) },
+                    leadingIcon = { Icon(Icons.Outlined.DriveFileRenameOutline, null, tint = KnColors.Turquoise) },
+                    onClick = { menu = false; onBulkRename() },
+                )
+                if (onVault != null) DropdownMenuItem(
+                    text = { Text(stringResource(R.string.vault_move)) },
+                    leadingIcon = { Icon(Icons.Outlined.Info, null, tint = KnColors.Turquoise) },
+                    onClick = { menu = false; onVault() },
+                )
+                if (onPinToHome != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.pin_to_home)) },
+                        leadingIcon = { Icon(Icons.Outlined.Info, null, tint = KnColors.Turquoise) },
+                        onClick = { menu = false; onPinToHome() },
+                    )
+                }
                 if (onSendToPc != null) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.web_send_to_pc)) },
