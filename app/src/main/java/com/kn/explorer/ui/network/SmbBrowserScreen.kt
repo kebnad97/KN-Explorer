@@ -151,9 +151,14 @@ fun SmbBrowserScreen(
             } else {
                 entries = null
                 entries = Smb.list(s, share!!, path)
+                    .distinctBy { it.path }
                     .sortedWith(compareByDescending<SmbEntry> { it.isDirectory }.then { a, b -> NaturalOrder.compare(a.name, b.name) })
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // Throwable on purpose: a broken network folder must show an error, never close the app
+            com.kn.explorer.util.CrashLog.note("SMB list ${share}/${path}", e)
             error = e.message ?: e.javaClass.simpleName
         }
     }
@@ -315,7 +320,7 @@ fun SmbBrowserScreen(
                 )
                 else -> LazyColumn(contentPadding = PaddingValues(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 96.dp), modifier = Modifier.fillMaxSize()) {
                     items(entries!!, key = { it.path }) { e ->
-                        val item = FileItem(e.path, e.name, e.isDirectory, e.size, e.mtime, 0, false)
+                        val item = FileItem(e.path, e.name, e.isDirectory, e.size, e.mtime, -1, false)
                         val isSel = e.path in selected
                         FileRow(
                             item, isSel,

@@ -286,4 +286,51 @@
     <string name="smb_save_to">Save to</string>
     <string name="smb_dest_files">Folder open in Files</string>
     <string name="smb_dest_downloads">Download folder</string>
+    <string name="guide_title">Connect to your PC</string>
+    <string name="guide_open">PC setup guide</string>
+    <string name="guide_open_sub">Step-by-step help to share your Windows PC</string>
+    <string name="guide_copy">Copy</string>
+    <string name="guide_copied">Command copied</string>
+    <string name="guide_intro">KN Explorer talks to Windows through SMB, the file-sharing protocol built into Windows. Your phone and PC must be on the same Wi-Fi. Windows accounts that use a PIN or a Microsoft email often refuse network logins, so we create a small dedicated account (knshare) used only by the phone.</string>
+    <string name="guide_easy_t">Easiest way: KN Share Setup</string>
+    <string name="guide_easy_b">KN Share Setup is a small Windows tool with a window and buttons, so you type no commands.
+
+1. Tap the button below and send the file to your PC (email, Drive, Telegram, or Web Access).
+2. On the PC, unzip it and double-click “Start KN Share.bat”, then accept the administrator prompt.
+3. Choose a password (“New password” makes a random one) and tick the drives to share. Keep “Full access to the whole PC” ticked for everything.
+4. Click “Enable sharing”.
+5. The window shows the Server IP, user and password, and a QR code: scan it with your phone camera and this app opens with everything filled in. “Delete user &amp; clean” removes the account, shares and settings it created.</string>
+    <string name="guide_send_tool">Send the tool to my PC</string>
+    <string name="guide_manual_t">Manual way, step by step</string>
+    <string name="guide_manual_b">On the PC, right-click the Start button and open Terminal (Admin) or PowerShell (Admin). Run the commands one by one. Tap the copy icon, send the text to your PC, and paste it. Replace D:\\Partage with your own folder.</string>
+    <string name="guide_s1_t">Open the door (firewall and service)</string>
+    <string name="guide_s1_b">SMB uses port 445. The first command adds a firewall rule that lets the phone reach it. The second makes sure the Windows “Server” service, which does the sharing, is running. “Already started” is fine.</string>
+    <string name="guide_s2_t">Create the account for the phone</string>
+    <string name="guide_s2_b">Creates a Windows user named knshare with the password Kn2026share. It is separate from your own account, so your PIN and Microsoft login are never involved and your account can’t get locked.</string>
+    <string name="guide_s3_t">Share one folder</string>
+    <string name="guide_s3_b">The first command (icacls) gives knshare full control of the folder and everything inside it: (OI) applies to files, (CI) to subfolders, F means full control. The second command (net share) publishes the folder on the network under the name Partage, with full access for knshare. The phone only sees this folder.</string>
+    <string name="guide_s4_t">Full PC access: make it an administrator</string>
+    <string name="guide_s4_b">Adds knshare to the Administrators group, so it can read and write system folders and every drive. Skip steps 4 to 6 if you only want the one folder.</string>
+    <string name="guide_s5_t">Full PC access: allow admin rights over the network</string>
+    <string name="guide_s5_b">By default Windows strips admin rights from local accounts that log in remotely (UAC remote restrictions). This registry setting turns that off. Without it you get “access denied” on C:. Restart the PC if it doesn’t work right away.</string>
+    <string name="guide_s6_t">Full PC access: share the drives</string>
+    <string name="guide_s6_b">Same as step 3, but for whole drives. The name before the = (C, D) is what appears in this app. Add one line per drive: E=E:\\ and so on. Anyone on your Wi-Fi who has the password controls the PC, so keep it private.</string>
+    <string name="guide_s7_t">Change the password (recommended)</string>
+    <string name="guide_s7_b">Replaces the password with a strong one of your choice. Then update it in this app.</string>
+    <string name="guide_undo_t">Undo everything</string>
+    <string name="guide_undo_b">The first two commands stop sharing the drives, the third deletes the account. In KN Share Setup, “Stop sharing” stops the shares only, and “Delete user &amp; clean” does all of this in one click (your files are never touched).</string>
+    <string name="guide_trouble_t">If something fails</string>
+    <string name="guide_trouble_b">• Wrong username or password: use knshare and its password, not your PIN or Microsoft email.
+• Account locked (0xc0000234): too many wrong tries. Wait 10 to 30 minutes, or use the knshare account.
+• The PC didn’t answer: check that both devices are on the same Wi-Fi, run step 1 again, and make sure the PC is awake. Public Wi-Fi or hotspot networks can block device-to-device traffic.
+• Connected but no folders: share a folder or drive (steps 3 or 6).
+• Access denied on C:: run step 5 and restart the PC.</string>
+    <string name="guide_app_t">Then, in this app</string>
+    <string name="guide_app_b">1. Open Network shares and tap + (or Scan to find your PC).
+2. Server: the PC’s IPv4 address (ipconfig shows it, KN Share Setup too).
+3. Username: knshare. Password: the one you set. Leave Domain empty.
+4. Tap Test. When it says Connected, tap Save and open.</string>
+    <string name="guide_crash_t">Last error report</string>
+    <string name="guide_crash_b">If the app closed by itself, the reason is saved here. Tap Copy and send it to me.</string>
+    <string name="guide_crash_clear">Clear</string>
 </resources>

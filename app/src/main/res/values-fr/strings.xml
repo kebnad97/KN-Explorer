@@ -290,4 +290,51 @@
     <string name="smb_save_to">Enregistrer dans</string>
     <string name="smb_dest_files">Dossier ouvert dans Fichiers</string>
     <string name="smb_dest_downloads">Dossier Téléchargements</string>
+    <string name="guide_title">Se connecter à votre PC</string>
+    <string name="guide_open">Guide de configuration du PC</string>
+    <string name="guide_open_sub">Aide pas à pas pour partager votre PC Windows</string>
+    <string name="guide_copy">Copier</string>
+    <string name="guide_copied">Commande copiée</string>
+    <string name="guide_intro">KN Explorer parle à Windows via SMB, le protocole de partage de fichiers intégré à Windows. Le téléphone et le PC doivent être sur le même Wi-Fi. Les comptes Windows qui utilisent un code PIN ou un e-mail Microsoft refusent souvent les connexions réseau ; on crée donc un petit compte dédié (knshare) utilisé uniquement par le téléphone.</string>
+    <string name="guide_easy_t">Le plus simple : KN Share Setup</string>
+    <string name="guide_easy_b">KN Share Setup est un petit outil Windows avec une fenêtre et des boutons, sans aucune commande à taper.
+
+1. Touchez le bouton ci-dessous et envoyez le fichier à votre PC (e-mail, Drive, Telegram ou Web Access).
+2. Sur le PC, décompressez-le et double-cliquez sur « Start KN Share.bat », puis acceptez la demande d’administrateur.
+3. Choisissez un mot de passe (« New password » en génère un) et cochez les disques à partager. Laissez « Accès complet à tout le PC » coché pour tout partager.
+4. Cliquez sur « Enable sharing ».
+5. La fenêtre affiche l’IP du serveur, l’utilisateur et le mot de passe, ainsi qu’un QR code : scannez-le avec l’appareil photo du téléphone et cette application s’ouvre avec tout rempli. « Delete user &amp; clean » supprime le compte, les partages et les réglages créés.</string>
+    <string name="guide_send_tool">Envoyer l’outil à mon PC</string>
+    <string name="guide_manual_t">Méthode manuelle, pas à pas</string>
+    <string name="guide_manual_b">Sur le PC, faites un clic droit sur le bouton Démarrer et ouvrez Terminal (admin) ou PowerShell (admin). Exécutez les commandes une par une. Touchez l’icône de copie, envoyez le texte à votre PC et collez-le. Remplacez D:\\Partage par votre propre dossier.</string>
+    <string name="guide_s1_t">Ouvrir la porte (pare-feu et service)</string>
+    <string name="guide_s1_b">SMB utilise le port 445. La première commande ajoute une règle de pare-feu qui laisse le téléphone y accéder. La seconde vérifie que le service « Serveur » de Windows, qui assure le partage, est démarré. « Déjà démarré » est normal.</string>
+    <string name="guide_s2_t">Créer le compte pour le téléphone</string>
+    <string name="guide_s2_b">Crée un utilisateur Windows nommé knshare avec le mot de passe Kn2026share. Il est séparé de votre compte : votre PIN et votre connexion Microsoft ne sont jamais utilisés et votre compte ne peut pas être verrouillé.</string>
+    <string name="guide_s3_t">Partager un dossier</string>
+    <string name="guide_s3_b">La première commande (icacls) donne à knshare le contrôle total du dossier et de tout son contenu : (OI) s’applique aux fichiers, (CI) aux sous-dossiers, F veut dire contrôle total. La seconde (net share) publie le dossier sur le réseau sous le nom Partage, avec accès complet pour knshare. Le téléphone ne voit que ce dossier.</string>
+    <string name="guide_s4_t">Accès complet au PC : en faire un administrateur</string>
+    <string name="guide_s4_b">Ajoute knshare au groupe Administrateurs, pour qu’il puisse lire et écrire dans les dossiers système et tous les disques. Ignorez les étapes 4 à 6 si vous ne voulez qu’un seul dossier.</string>
+    <string name="guide_s5_t">Accès complet au PC : droits admin via le réseau</string>
+    <string name="guide_s5_b">Par défaut, Windows retire les droits administrateur aux comptes locaux qui se connectent à distance (restrictions UAC). Ce réglage du registre les désactive. Sans lui, vous obtenez « accès refusé » sur C:. Redémarrez le PC si cela ne marche pas tout de suite.</string>
+    <string name="guide_s6_t">Accès complet au PC : partager les disques</string>
+    <string name="guide_s6_b">Comme l’étape 3, mais pour des disques entiers. Le nom avant le = (C, D) est celui qui apparaît dans cette application. Ajoutez une ligne par disque : E=E:\\ et ainsi de suite. Toute personne sur votre Wi-Fi qui a le mot de passe contrôle le PC, gardez-le privé.</string>
+    <string name="guide_s7_t">Changer le mot de passe (recommandé)</string>
+    <string name="guide_s7_b">Remplace le mot de passe par un mot de passe solide de votre choix. Mettez-le ensuite à jour dans cette application.</string>
+    <string name="guide_undo_t">Tout annuler</string>
+    <string name="guide_undo_b">Les deux premières commandes arrêtent le partage des disques, la troisième supprime le compte. Dans KN Share Setup, « Stop sharing » arrête seulement les partages, et « Delete user &amp; clean » fait tout cela en un clic (vos fichiers ne sont jamais touchés).</string>
+    <string name="guide_trouble_t">En cas de problème</string>
+    <string name="guide_trouble_b">• Nom d’utilisateur ou mot de passe incorrect : utilisez knshare et son mot de passe, pas votre PIN ni votre e-mail Microsoft.
+• Compte verrouillé (0xc0000234) : trop d’essais ratés. Attendez 10 à 30 minutes, ou utilisez le compte knshare.
+• Le PC ne répond pas : vérifiez que les deux appareils sont sur le même Wi-Fi, refaites l’étape 1 et assurez-vous que le PC n’est pas en veille. Un Wi-Fi public ou un point d’accès peut bloquer la communication entre appareils.
+• Connecté mais aucun dossier : partagez un dossier ou un disque (étapes 3 ou 6).
+• Accès refusé sur C: : faites l’étape 5 et redémarrez le PC.</string>
+    <string name="guide_app_t">Ensuite, dans cette application</string>
+    <string name="guide_app_b">1. Ouvrez Partages réseau et touchez + (ou Scanner pour trouver votre PC).
+2. Serveur : l’adresse IPv4 du PC (ipconfig l’affiche, KN Share Setup aussi).
+3. Utilisateur : knshare. Mot de passe : celui que vous avez défini. Laissez Domaine vide.
+4. Touchez Tester. Quand « Connecté » s’affiche, touchez Enregistrer et ouvrir.</string>
+    <string name="guide_crash_t">Dernier rapport d’erreur</string>
+    <string name="guide_crash_b">Si l’application s’est fermée toute seule, la cause est enregistrée ici. Touchez Copier et envoyez-la moi.</string>
+    <string name="guide_crash_clear">Effacer</string>
 </resources>

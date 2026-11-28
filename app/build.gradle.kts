@@ -12,8 +12,8 @@ android {
         applicationId = "com.kn.explorer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "0.8.5"
+        versionCode = 19
+        versionName = "0.8.8"
         vectorDrawables { useSupportLibrary = true }
     }
 

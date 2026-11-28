@@ -17,8 +17,14 @@ import com.kn.explorer.ui.theme.KnExplorerTheme
 import com.kn.explorer.util.StoragePermission
 
 class MainActivity : AppCompatActivity() {
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        com.kn.explorer.data.smb.SmbLink.handle(intent.data)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.kn.explorer.data.smb.SmbLink.handle(intent?.data)
         enableEdgeToEdge()
         setContent {
             KnExplorerTheme {

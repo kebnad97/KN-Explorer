@@ -145,15 +145,17 @@ object Smb {
         val base = path.trim('/')
         share(s, share).list(smbPath(base))
             .filter { it.fileName != "." && it.fileName != ".." }
-            .map {
-                val dir = EnumWithValue.EnumUtils.isSet(it.fileAttributes, FileAttributes.FILE_ATTRIBUTE_DIRECTORY)
-                SmbEntry(
-                    name = it.fileName,
-                    path = if (base.isEmpty()) it.fileName else "$base/${it.fileName}",
-                    isDirectory = dir,
-                    size = if (dir) 0L else it.endOfFile,
-                    mtime = it.lastWriteTime.toEpochMillis(),
-                )
+            .mapNotNull {
+                runCatching {
+                    val dir = EnumWithValue.EnumUtils.isSet(it.fileAttributes, FileAttributes.FILE_ATTRIBUTE_DIRECTORY)
+                    SmbEntry(
+                        name = it.fileName,
+                        path = if (base.isEmpty()) it.fileName else "$base/${it.fileName}",
+                        isDirectory = dir,
+                        size = if (dir) 0L else it.endOfFile,
+                        mtime = runCatching { it.lastWriteTime.toEpochMillis() }.getOrDefault(0L).coerceAtLeast(0L),
+                    )
+                }.getOrNull()
             }
     }
 

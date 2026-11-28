@@ -51,7 +51,10 @@ import com.kn.explorer.util.formatSize
 import java.util.Date
 
 fun Context.subtitleFor(item: FileItem): String =
-    if (item.isDirectory) {
+    if (item.isDirectory && item.childCount < 0) {
+        // Network folders: the item count isn't known without opening them
+        DateFormat.getMediumDateFormat(this).format(Date(item.lastModified))
+    } else if (item.isDirectory) {
         resources.getQuantityString(R.plurals.items_count, item.childCount, item.childCount)
     } else {
         "${formatSize(item.size)} · ${DateFormat.getMediumDateFormat(this).format(Date(item.lastModified))}"
@@ -65,7 +68,7 @@ fun FileIcon(item: FileItem, modifier: Modifier, iconSize: Dp, corner: Dp = 10.d
         contentAlignment = Alignment.Center,
     ) {
         Icon(kind.icon, null, tint = kind.color, modifier = Modifier.size(iconSize))
-        if (kind.hasThumbnail) {
+        if (kind.hasThumbnail && item.file.isAbsolute) {
             AsyncImage(
                 model = item.file,
                 contentDescription = null,

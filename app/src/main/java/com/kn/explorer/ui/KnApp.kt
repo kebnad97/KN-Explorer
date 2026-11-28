@@ -19,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -42,6 +43,7 @@ import com.kn.explorer.ui.bin.BinScreen
 import com.kn.explorer.ui.web.WebAccessScreen
 import com.kn.explorer.ui.network.NetworkScreen
 import com.kn.explorer.ui.network.SmbBrowserScreen
+import com.kn.explorer.ui.network.SmbGuideScreen
 import com.kn.explorer.ui.lists.CategoryScreen
 import com.kn.explorer.ui.lists.SearchScreen
 import java.io.File
@@ -68,6 +70,11 @@ fun KnApp() {
     // The activity owns every browser tab, so tabs survive switching screens
     val owner = checkNotNull(LocalViewModelStoreOwner.current)
     val tabsVm: TabsViewModel = viewModel()
+
+    val smbLink by com.kn.explorer.data.smb.SmbLink.pending.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(smbLink) {
+        if (smbLink != null) nav.navigate("network") { launchSingleTop = true }
+    }
 
     fun goTo(route: String) {
         nav.navigate(route) {
@@ -133,9 +140,11 @@ fun KnApp() {
             composable(Tab.Settings.route) { SettingsScreen() }
             composable("bin") { BinScreen(onBack = { nav.popBackStack() }) }
             composable("webaccess") { WebAccessScreen(onBack = { nav.popBackStack() }) }
+            composable("smbguide") { SmbGuideScreen(onBack = { nav.popBackStack() }) }
             composable("network") {
                 NetworkScreen(
                     onBack = { nav.popBackStack() },
+                    onGuide = { nav.navigate("smbguide") },
                     onOpen = { id, share, path -> nav.navigate(smbRoute(id, share, path)) },
                 )
             }

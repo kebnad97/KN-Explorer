@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Computer
@@ -78,7 +79,7 @@ import com.kn.explorer.web.WebAccess
 import kotlinx.coroutines.launch
 
 @Composable
-fun NetworkScreen(onBack: () -> Unit, onOpen: (serverId: String, share: String?, path: String) -> Unit) {
+fun NetworkScreen(onBack: () -> Unit, onGuide: () -> Unit, onOpen: (serverId: String, share: String?, path: String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { SmbStore.load(context) }
@@ -87,6 +88,16 @@ fun NetworkScreen(onBack: () -> Unit, onOpen: (serverId: String, share: String?,
 
     var editing by remember { mutableStateOf<SmbServer?>(null) }
     var showEditor by remember { mutableStateOf(false) }
+    var prefillPassword by remember { mutableStateOf("") }
+    val link by com.kn.explorer.data.smb.SmbLink.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(link) {
+        link?.let {
+            editing = SmbServer(label = it.name, host = it.host, user = it.user, domain = it.domain)
+            prefillPassword = it.pass
+            showEditor = true
+            com.kn.explorer.data.smb.SmbLink.consume()
+        }
+    }
     var scanning by remember { mutableStateOf(false) }
     val found = remember { mutableStateListOf<FoundHost>() }
     var scanned by remember { mutableStateOf(false) }
@@ -113,6 +124,19 @@ fun NetworkScreen(onBack: () -> Unit, onOpen: (serverId: String, share: String?,
         }
 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            // ---- Guide ----
+            Row(
+                Modifier.fillMaxWidth().knCard(radius = 14.dp).clickable(onClick = onGuide).padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.AutoMirrored.Outlined.HelpOutline, null, tint = KnColors.Turquoise)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.guide_open), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.guide_open_sub), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
             // ---- Saved servers ----
             Text(stringResource(R.string.smb_servers), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
@@ -181,8 +205,9 @@ fun NetworkScreen(onBack: () -> Unit, onOpen: (serverId: String, share: String?,
     if (showEditor) {
         ServerDialog(
             initial = editing,
-            onDismiss = { showEditor = false },
-            onSaved = { saved -> showEditor = false; onOpen(saved.id, null, "") },
+            initialPassword = prefillPassword,
+            onDismiss = { showEditor = false; prefillPassword = "" },
+            onSaved = { saved -> showEditor = false; prefillPassword = ""; onOpen(saved.id, null, "") },
         )
     }
 }
@@ -241,14 +266,14 @@ private fun PinnedRow(b: SmbBookmark, servers: List<SmbServer>, onClick: () -> U
 
 /** Add or edit a server, with a "Test" button. */
 @Composable
-fun ServerDialog(initial: SmbServer?, onDismiss: () -> Unit, onSaved: (SmbServer) -> Unit) {
+fun ServerDialog(initial: SmbServer?, onDismiss: () -> Unit, onSaved: (SmbServer) -> Unit, initialPassword: String = "") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val isEdit = initial != null && SmbStore.server(initial.id) != null
     var label by remember { mutableStateOf(initial?.label ?: "") }
     var host by remember { mutableStateOf(initial?.host ?: "") }
     var user by remember { mutableStateOf(initial?.user ?: "") }
-    var password by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf(initialPassword) }
     var domain by remember { mutableStateOf(initial?.domain ?: "") }
     var guest by remember { mutableStateOf(initial?.guest ?: false) }
     var showPw by remember { mutableStateOf(false) }
