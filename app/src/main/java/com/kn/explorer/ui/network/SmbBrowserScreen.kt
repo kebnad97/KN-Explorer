@@ -298,6 +298,8 @@ fun SmbBrowserScreen(
         }
 
         Box(Modifier.fillMaxSize()) {
+            // One stable snapshot: the lazy list must never re-read `entries` (it turns null while a folder loads)
+            val shown = entries
             when {
                 server == null -> Unit
                 error != null -> Column(
@@ -313,13 +315,13 @@ fun SmbBrowserScreen(
                     TextButton(onClick = { reload++ }) { Text(stringResource(R.string.smb_retry), color = KnColors.Turquoise) }
                 }
                 share == null -> SharesList(shares, sharesUnknown) { share = it; path = "" }
-                entries == null -> CircularProgressIndicator(color = KnColors.Turquoise, modifier = Modifier.align(Alignment.Center))
-                entries!!.isEmpty() -> Text(
+                shown == null -> CircularProgressIndicator(color = KnColors.Turquoise, modifier = Modifier.align(Alignment.Center))
+                shown.isEmpty() -> Text(
                     stringResource(R.string.empty_folder), color = KnColors.Muted,
                     modifier = Modifier.align(Alignment.Center),
                 )
                 else -> LazyColumn(contentPadding = PaddingValues(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 96.dp), modifier = Modifier.fillMaxSize()) {
-                    items(entries!!, key = { it.path }) { e ->
+                    items(shown, key = { it.path }) { e ->
                         val item = FileItem(e.path, e.name, e.isDirectory, e.size, e.mtime, -1, false)
                         val isSel = e.path in selected
                         FileRow(
