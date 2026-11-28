@@ -9,6 +9,7 @@ class KnApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         com.kn.explorer.data.remote.AppContext.app = this
+        com.kn.explorer.data.ThemePrefs.load()
         com.kn.explorer.util.CrashLog.install(this)
         com.kn.explorer.widget.Shortcuts.publishDefaults(this)
         com.kn.explorer.data.transfer.TransferQueue.restore()

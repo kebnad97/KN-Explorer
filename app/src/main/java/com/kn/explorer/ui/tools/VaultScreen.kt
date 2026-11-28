@@ -1,5 +1,11 @@
 package com.kn.explorer.ui.tools
 
+import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import com.kn.explorer.util.VaultBio
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -63,6 +69,18 @@ fun VaultScreen(onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         ToolHeader(stringResource(R.string.vault_title), Help.VAULT, onBack)
+        if (unlocked && VaultBio.available(context)) {
+            var bio by remember { mutableStateOf(VaultBio.enabled) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Fingerprint, null, tint = KnColors.Turquoise)
+                Text(stringResource(R.string.vault_bio_use), Modifier.weight(1f).padding(start = 12.dp))
+                Switch(
+                    checked = bio,
+                    onCheckedChange = { bio = it; VaultBio.enabled = it },
+                    colors = SwitchDefaults.colors(checkedTrackColor = KnColors.Turquoise, checkedThumbColor = KnColors.Background),
+                )
+            }
+        }
         if (!unlocked) {
             PinGate(onUnlocked = { unlocked = true; items = Vault.list() })
         } else if (items.isEmpty()) {
@@ -106,6 +124,12 @@ private fun PinGate(onUnlocked: () -> Unit) {
     var again by remember { mutableStateOf("") }
     var error by remember { mutableIntStateOf(0) }
     val kb = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
+    val context = LocalContext.current
+    val bioReady = !creating && VaultBio.enabled && VaultBio.available(context)
+    val bioTitle = stringResource(R.string.vault_bio_title)
+    val bioCancel = stringResource(R.string.cancel)
+    // Ask for the fingerprint right away when it is turned on
+    LaunchedEffect(Unit) { if (bioReady) VaultBio.prompt(context, bioTitle, bioCancel, onUnlocked) }
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
         Text(stringResource(if (creating) R.string.vault_create_pin else R.string.vault_enter_pin), style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8); error = 0 }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = kb, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
@@ -122,5 +146,14 @@ private fun PinGate(onUnlocked: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = KnColors.Turquoise, contentColor = KnColors.Background),
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         ) { Text(stringResource(R.string.vault_unlock)) }
+        if (bioReady) {
+            TextButton(
+                onClick = { VaultBio.prompt(context, bioTitle, bioCancel, onUnlocked) },
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            ) {
+                Icon(Icons.Outlined.Fingerprint, null, tint = KnColors.Turquoise)
+                Text(stringResource(R.string.vault_bio_use), color = KnColors.Turquoise, modifier = Modifier.padding(start = 8.dp))
+            }
+        }
     }
 }

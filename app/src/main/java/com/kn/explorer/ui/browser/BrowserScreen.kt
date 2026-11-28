@@ -1,5 +1,11 @@
 package com.kn.explorer.ui.browser
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import com.kn.explorer.data.FileOps
 import kotlinx.coroutines.launch
 import android.widget.Toast
@@ -137,6 +143,8 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
     var propsFor by remember { mutableStateOf<List<File>?>(null) }
     var showCompress by remember { mutableStateOf(false) }
     var tagTargets by remember { mutableStateOf<List<File>?>(null) }
+    var dropReq by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var rootOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     var bulkTargets by remember { mutableStateOf<List<File>?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
@@ -281,24 +289,39 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
         }
 
         // ---------- Panes ----------
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().onGloballyPositioned { rootOrigin = it.positionInWindow() }) {
             if (split) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
                     val side = when (orient) { 1 -> true; 2 -> false; else -> maxWidth > maxHeight }
                     if (side) {
                         Row(Modifier.fillMaxSize()) {
-                            Pane(vmA, compact = true, tag = "1", highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, modifier = Modifier.weight(1f).fillMaxHeight())
-                            Pane(vmB, compact = true, tag = "2", highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                            Pane(vmA, compact = true, tag = "1", highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, onDrop = { f, t -> dropReq = f to t }, modifier = Modifier.weight(1f).fillMaxHeight())
+                            Pane(vmB, compact = true, tag = "2", highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, onDrop = { f, t -> dropReq = f to t }, modifier = Modifier.weight(1f).fillMaxHeight())
                         }
                     } else {
                         Column(Modifier.fillMaxSize()) {
-                            Pane(vmA, compact = true, tag = "1", highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, modifier = Modifier.weight(1f).fillMaxWidth())
-                            Pane(vmB, compact = true, tag = "2", highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, modifier = Modifier.weight(1f).fillMaxWidth())
+                            Pane(vmA, compact = true, tag = "1", highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, onDrop = { f, t -> dropReq = f to t }, modifier = Modifier.weight(1f).fillMaxWidth())
+                            Pane(vmB, compact = true, tag = "2", highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, onDrop = { f, t -> dropReq = f to t }, modifier = Modifier.weight(1f).fillMaxWidth())
                         }
                     }
                 }
             } else {
                 Pane(vmA, compact = false, highlighted = false, onActivate = {}, modifier = Modifier.fillMaxSize())
+            }
+
+            // The chip that follows the finger while dragging files to the other panel
+            if (PaneDrag.active.value) {
+                val p = PaneDrag.pos.value - rootOrigin
+                Text(
+                    context.resources.getQuantityString(R.plurals.dual_drag_items, PaneDrag.count.intValue, PaneDrag.count.intValue),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = KnColors.Background,
+                    modifier = Modifier
+                        .offset { androidx.compose.ui.unit.IntOffset(p.x.toInt() - 40, p.y.toInt() - 90) }
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(KnColors.Turquoise)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                )
             }
 
             // Bottom overlay: actions, paste bar or new-folder button
@@ -385,6 +408,24 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
             onDismiss = { showCompress = false },
         )
     }
+    dropReq?.let { (f, t) ->
+        val src = if (f == 0) vmA else vmB
+        val dst = if (t == 0) vmA else vmB
+        val n = src.selected.collectAsStateWithLifecycle().value.size
+        AlertDialog(
+            onDismissRequest = { dropReq = null },
+            containerColor = KnColors.Sheet,
+            title = { Text(stringResource(R.string.dual_drop_title)) },
+            text = { Text(stringResource(R.string.dual_drop_text, n, dst.dir.value.name.ifEmpty { "/" })) },
+            confirmButton = {
+                Row {
+                    TextButton(onClick = { dropReq = null }) { Text(stringResource(R.string.cancel), color = KnColors.Muted) }
+                    TextButton(onClick = { src.sendSelectionTo(dst.dir.value, move = true); dropReq = null }) { Text(stringResource(R.string.action_move), color = KnColors.Turquoise) }
+                    TextButton(onClick = { src.sendSelectionTo(dst.dir.value, move = false); dropReq = null }) { Text(stringResource(R.string.action_copy), color = KnColors.Turquoise) }
+                }
+            },
+        )
+    }
     (opA ?: opB)?.let { op ->
         ProgressDialog(stringResource(op.label), op.fraction) { if (opA != null) vmA.cancelOp() else vmB.cancelOp() }
     }
@@ -409,8 +450,11 @@ private fun Pane(
     onActivate: () -> Unit,
     modifier: Modifier,
     tag: String? = null,
+    onDrop: (Int, Int) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
+    val paneIdx = tag?.toIntOrNull()?.minus(1) ?: -1
+    val hover = PaneDrag.hover
     val openArchive = LocalArchiveOpener.current
     val state by vm.state.collectAsStateWithLifecycle()
     val prefs by vm.prefs.collectAsStateWithLifecycle()
@@ -437,15 +481,33 @@ private fun Pane(
         Modifier
             .padding(4.dp)
             .clip(RoundedCornerShape(14.dp))
+            .background(if (hover == paneIdx && paneIdx >= 0) KnColors.TurquoiseDim else androidx.compose.ui.graphics.Color.Transparent)
             .border(
-                if (highlighted) 1.5.dp else 1.dp,
-                if (highlighted) KnColors.TurquoiseBorder else KnColors.Border,
+                if (highlighted || hover == paneIdx) 1.5.dp else 1.dp,
+                if (highlighted || hover == paneIdx) KnColors.TurquoiseBorder else KnColors.Border,
                 RoundedCornerShape(14.dp),
             )
     } else Modifier
 
+    // One drag source per item: long-press and move to the other panel (only in split screen)
+    val dragFor: (FileItem) -> DragHooks? = { item ->
+        if (paneIdx < 0) null else DragHooks(
+            onStart = { at ->
+                if (item.path !in vm.selected.value) vm.toggleSelect(item.path)
+                PaneDrag.begin(paneIdx, vm.selected.value.size, at)
+            },
+            onMove = { d -> PaneDrag.pos.value = PaneDrag.pos.value + d },
+            onEnd = {
+                val to = PaneDrag.hover
+                PaneDrag.end()
+                if (to != null) onDrop(paneIdx, to)
+            },
+        )
+    }
+
     Column(
         modifier
+            .onGloballyPositioned { if (paneIdx >= 0) PaneDrag.bounds[paneIdx] = it.boundsInWindow() }
             .then(frame)
             // Any touch inside makes this the active pane (the touch still reaches the list)
             .pointerInput(Unit) {
@@ -458,17 +520,18 @@ private fun Pane(
             }
     ) {
         if (compact) Spacer(Modifier.height(2.dp)) else Spacer(Modifier.height(6.dp))
-        if (tag != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (tag != null) {
                 Text(
                     tag, style = MaterialTheme.typography.labelMedium,
                     color = if (highlighted) KnColors.Background else KnColors.Muted,
                     modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(8.dp))
                         .background(if (highlighted) KnColors.Turquoise else KnColors.CardHigh).padding(horizontal = 8.dp, vertical = 2.dp),
                 )
-                Box(Modifier.weight(1f)) { Breadcrumbs(vm.breadcrumbs(dir), vm.root, onClick = { vm.open(it) }) }
             }
-        } else Breadcrumbs(vm.breadcrumbs(dir), vm.root, onClick = { vm.open(it) })
+            Box(Modifier.weight(1f)) { Breadcrumbs(vm.breadcrumbs(dir), vm.root, onClick = { vm.open(it) }) }
+            TagFilterButton(vm)
+        }
         if (!compact) SortChips(sort) { vm.setSort(it) }
 
         Box(Modifier.fillMaxSize()) {
@@ -502,6 +565,7 @@ private fun Pane(
                             items(ds.items, key = { it.path }) { item ->
                                 FileRow(
                                     item, item.path in selected, { onItemClick(item) }, { vm.toggleSelect(item.path) }, Modifier.animateItem(),
+                                    drag = dragFor(item),
                                     onMore = {
                                         // ⋮ selects just this item and shows the action bar
                                         vm.clearSelection()
@@ -519,7 +583,7 @@ private fun Pane(
                             modifier = Modifier.fillMaxSize(),
                         ) {
                             items(ds.items, key = { it.path }) { item ->
-                                FileGridCell(item, item.path in selected, { onItemClick(item) }, { vm.toggleSelect(item.path) }, Modifier.animateItem())
+                                FileGridCell(item, item.path in selected, { onItemClick(item) }, { vm.toggleSelect(item.path) }, Modifier.animateItem(), drag = dragFor(item))
                             }
                         }
                     }

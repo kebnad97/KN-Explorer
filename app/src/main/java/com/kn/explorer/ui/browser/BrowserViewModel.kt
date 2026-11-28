@@ -12,6 +12,7 @@ import com.kn.explorer.data.Archives
 import com.kn.explorer.data.BrowserPrefsRepository
 import com.kn.explorer.data.Clipboard
 import com.kn.explorer.data.SharedState
+import com.kn.explorer.data.Tags
 import com.kn.explorer.data.FileOps
 import com.kn.explorer.data.OpResult
 import com.kn.explorer.data.RecycleBin
@@ -53,9 +54,15 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
 
     private val raw = MutableStateFlow<Pair<File, List<FileItem>>?>(null)
 
-    val state: StateFlow<DirState?> = combine(raw, prefs) { r, p ->
+    /** Show only files carrying this tag (index into Tags), or null for everything. */
+    private val _tagFilter = MutableStateFlow<Int?>(null)
+    val tagFilter: StateFlow<Int?> = _tagFilter
+    fun setTagFilter(tag: Int?) { _tagFilter.value = tag }
+
+    val state: StateFlow<DirState?> = combine(raw, prefs, _tagFilter, Tags.version) { r, p, tf, _ ->
         r?.let { (d, items) ->
-            DirState(d, items.sortedFor(p.sortFor(d.absolutePath), p.foldersFirst), depthOf(d))
+            val shown = if (tf == null) items else items.filter { tf in Tags.of(it.path) }
+            DirState(d, shown.sortedFor(p.sortFor(d.absolutePath), p.foldersFirst), depthOf(d))
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

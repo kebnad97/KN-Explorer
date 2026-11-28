@@ -652,4 +652,23 @@
     <string name="icon_3d_light">3D clair</string>
     <string name="icon_2d_dark">2D sombre</string>
     <string name="icon_2d_light">2D clair</string>
+    <string name="settings_appearance">Apparence</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_system">Système</string>
+    <string name="theme_accent">Couleur d’accent</string>
+    <string name="tag_filter">Filtrer par étiquette</string>
+    <string name="tag_filter_all">Tous les fichiers</string>
+    <string name="vault_bio_use">Déverrouiller par empreinte</string>
+    <string name="vault_bio_title">Déverrouiller le coffre</string>
+    <string name="dual_drop_title">Envoyer vers l’autre panneau ?</string>
+    <string name="dual_drop_text">%1$d élément(s) vers « %2$s »</string>
+    <plurals name="dual_drag_items">
+        <item quantity="one">%d élément</item>
+        <item quantity="other">%d éléments</item>
+    </plurals>
+    <string name="help_themes_t">Apparence</string>
+    <string name="help_themes_w">Choisissez sombre, noir AMOLED, clair ou le thème du système, et la couleur d’accent.</string>
+    <string name="help_themes_e">Exemple : le noir AMOLED économise la batterie sur écran OLED ; le mode clair se lit mieux en plein soleil.</string>
 </resources>

@@ -1,5 +1,17 @@
 package com.kn.explorer.ui.browser
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.outlined.Label
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kn.explorer.data.Tags
 import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -100,14 +112,20 @@ fun FileRow(
     modifier: Modifier = Modifier,
     secondLine: String? = null,
     onMore: (() -> Unit)? = null,
+    drag: DragHooks? = null,
 ) {
     val context = LocalContext.current
+    val gate = remember { DragGate() }
     Column(modifier) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .then(if (selected) Modifier.knCard(selected = true, radius = 14.dp) else Modifier.clip(RoundedCornerShape(14.dp)))
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .paneDrag(drag, gate)
+                .combinedClickable(
+                    onClick = { if (gate.suppress) gate.suppress = false else onClick() },
+                    onLongClick = if (drag == null) onLongClick else null,
+                )
                 .padding(start = 10.dp, end = 2.dp, top = 9.dp, bottom = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -129,6 +147,7 @@ fun FileRow(
                     )
                 }
             }
+            TagDots(item.path, Modifier.padding(start = 6.dp))
             if (onMore != null) {
                 IconButton(onClick = onMore) { Icon(Icons.Outlined.MoreVert, null, tint = KnColors.Muted) }
             } else {
@@ -143,18 +162,27 @@ fun FileRow(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun FileGridCell(item: FileItem, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
+fun FileGridCell(
+    item: FileItem, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit,
+    modifier: Modifier = Modifier, drag: DragHooks? = null,
+) {
     val context = LocalContext.current
+    val gate = remember { DragGate() }
     Column(
         modifier
             .knCard(selected = selected, radius = 14.dp)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .paneDrag(drag, gate)
+            .combinedClickable(
+                onClick = { if (gate.suppress) gate.suppress = false else onClick() },
+                onLongClick = if (drag == null) onLongClick else null,
+            )
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box {
             FileIcon(item, Modifier.fillMaxWidth().aspectRatio(1f), iconSize = 40.dp, corner = 12.dp)
             if (selected) CheckBadge(Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp))
+            TagDots(item.path, Modifier.align(Alignment.TopStart).padding(6.dp))
         }
         Spacer(Modifier.height(6.dp))
         Text(
@@ -171,5 +199,48 @@ fun FileGridCell(item: FileItem, selected: Boolean, onClick: () -> Unit, onLongC
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/** Colored dots for the tags on a file (set from the Tags screen or the selection menu). */
+@Composable
+fun TagDots(path: String, modifier: Modifier = Modifier) {
+    val version by Tags.version.collectAsState()
+    val ids = remember(path, version) { Tags.of(path) }
+    if (ids.isEmpty()) return
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        ids.sorted().forEach { i ->
+            val c = Tags.COLORS.getOrNull(i) ?: return@forEach
+            Box(Modifier.size(9.dp).clip(CircleShape).background(Color(c)).border(0.75.dp, KnColors.Background, CircleShape))
+        }
+    }
+}
+
+/** One small button: choose a tag to show only the files that carry it. */
+@Composable
+fun TagFilterButton(vm: BrowserViewModel) {
+    val tf by vm.tagFilter.collectAsStateWithLifecycle()
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(36.dp)) {
+            Icon(
+                Icons.Outlined.Label, stringResource(R.string.tag_filter),
+                tint = tf?.let { Tags.COLORS.getOrNull(it)?.let { c -> Color(c) } } ?: KnColors.Muted,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = KnColors.SheetHigh) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.tag_filter_all)) },
+                onClick = { vm.setTagFilter(null); open = false },
+            )
+            Tags.NAMES.forEachIndexed { i, name ->
+                DropdownMenuItem(
+                    leadingIcon = { Box(Modifier.size(12.dp).clip(CircleShape).background(Color(Tags.COLORS[i]))) },
+                    text = { Text(stringResource(name)) },
+                    onClick = { vm.setTagFilter(i); open = false },
+                )
+            }
+        }
     }
 }

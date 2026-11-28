@@ -1,5 +1,8 @@
 package com.kn.explorer.ui.settings
 
+import com.kn.explorer.data.ThemePrefs
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -107,6 +110,10 @@ fun SettingsScreen() {
         }
 
         Spacer(Modifier.height(20.dp))
+        SectionTitle(Icons.Outlined.Palette, stringResource(R.string.settings_appearance), Help.THEMES)
+        AppearancePicker()
+
+        Spacer(Modifier.height(20.dp))
         SectionTitle(Icons.Outlined.Palette, stringResource(R.string.settings_app_icon), Help.SET_ICON)
         AppIconPicker()
 
@@ -136,6 +143,57 @@ private fun SectionTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, 
         Icon(icon, null, tint = KnColors.Turquoise, modifier = Modifier.padding(end = 8.dp))
         Text(text, style = MaterialTheme.typography.labelMedium, color = KnColors.Muted)
         if (help != null) HelpButton(help, dp = 32)
+    }
+}
+
+@Composable
+private fun AppearancePicker() {
+    val mode = ThemePrefs.modeState.intValue
+    val accent = ThemePrefs.accentState.intValue
+    val light = ThemePrefs.isLight
+    val modes = listOf(R.string.theme_dark, R.string.theme_amoled, R.string.theme_light, R.string.theme_system)
+    Column(Modifier.fillMaxWidth().knCard().padding(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            modes.forEachIndexed { i, label ->
+                val sel = i == mode
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (sel) KnColors.TurquoiseDim else KnColors.Card)
+                        .border(if (sel) 1.5.dp else 0.75.dp, if (sel) KnColors.Turquoise else KnColors.Border, RoundedCornerShape(12.dp))
+                        .clickable { ThemePrefs.setMode(i) }
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (sel) KnColors.Turquoise else KnColors.Text,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(stringResource(R.string.theme_accent), style = MaterialTheme.typography.labelMedium, color = KnColors.Muted)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            ThemePrefs.ACCENTS.forEachIndexed { i, a ->
+                val sel = i == accent
+                Box(
+                    Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(if (light) a.light else a.dark)
+                        .border(if (sel) 3.dp else 0.dp, KnColors.Text, CircleShape)
+                        .clickable { ThemePrefs.setAccent(i) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (sel) Icon(Icons.Outlined.Check, null, tint = KnColors.Background, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
     }
 }
 

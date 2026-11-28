@@ -648,4 +648,23 @@
     <string name="icon_3d_light">3D light</string>
     <string name="icon_2d_dark">2D dark</string>
     <string name="icon_2d_light">2D light</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">System</string>
+    <string name="theme_accent">Accent color</string>
+    <string name="tag_filter">Filter by tag</string>
+    <string name="tag_filter_all">All files</string>
+    <string name="vault_bio_use">Unlock with fingerprint</string>
+    <string name="vault_bio_title">Unlock the Vault</string>
+    <string name="dual_drop_title">Send to the other panel?</string>
+    <string name="dual_drop_text">%1$d item(s) to “%2$s”</string>
+    <plurals name="dual_drag_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="help_themes_t">Appearance</string>
+    <string name="help_themes_w">Choose dark, AMOLED black, light or follow the system, and pick your accent color.</string>
+    <string name="help_themes_e">Example: AMOLED black saves battery on OLED screens; light mode is easier to read outdoors.</string>
 </resources>
