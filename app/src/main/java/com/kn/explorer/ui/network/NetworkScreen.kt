@@ -94,6 +94,7 @@ fun NetworkScreen(onBack: () -> Unit, onGuide: () -> Unit, onTransfers: () -> Un
 
     var editing by remember { mutableStateOf<SmbServer?>(null) }
     var showEditor by remember { mutableStateOf(false) }
+    var presetType by remember { mutableStateOf<String?>(null) }
     var prefillPassword by remember { mutableStateOf("") }
     val link by com.kn.explorer.data.smb.SmbLink.pending.collectAsStateWithLifecycle()
     LaunchedEffect(link) {
@@ -127,10 +128,20 @@ fun NetworkScreen(onBack: () -> Unit, onGuide: () -> Unit, onTransfers: () -> Un
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }
             Text(stringResource(R.string.smb_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             HelpButton(Help.NET_SERVERS)
-            IconButton(onClick = { editing = null; showEditor = true }) { Icon(Icons.Outlined.Add, stringResource(R.string.smb_add)) }
+            IconButton(onClick = { editing = null; presetType = null; showEditor = true }) { Icon(Icons.Outlined.Add, stringResource(R.string.smb_add)) }
         }
 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            // ---- Add a server / cloud drive ----
+            Text(stringResource(R.string.net_add_title), style = MaterialTheme.typography.labelLarge, color = KnColors.Muted, modifier = Modifier.padding(bottom = 8.dp))
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("smb" to stringResource(R.string.type_smb), "webdav" to "WebDAV", "dropbox" to "Dropbox", "onedrive" to "OneDrive", "gdrive" to "Google Drive").forEach { (t, l) ->
+                    Text(
+                        l, style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.knCard(radius = 14.dp).clickable { editing = null; presetType = t; showEditor = true }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
+            }
             // ---- Guide ----
             Row(
                 Modifier.fillMaxWidth().knCard(radius = 14.dp).clickable(onClick = onGuide).padding(14.dp),
@@ -237,6 +248,7 @@ fun NetworkScreen(onBack: () -> Unit, onGuide: () -> Unit, onTransfers: () -> Un
     if (showEditor) {
         ServerDialog(
             initial = editing,
+            initialType = presetType,
             initialPassword = prefillPassword,
             onDismiss = { showEditor = false; prefillPassword = "" },
             onSaved = { saved -> showEditor = false; prefillPassword = ""; onOpen(saved.id, null, "") },
@@ -300,11 +312,11 @@ private fun PinnedRow(b: SmbBookmark, servers: List<SmbServer>, onClick: () -> U
 
 /** Add or edit a server (Windows/NAS, WebDAV or a cloud drive), with a "Test" button. */
 @Composable
-fun ServerDialog(initial: SmbServer?, onDismiss: () -> Unit, onSaved: (SmbServer) -> Unit, initialPassword: String = "") {
+fun ServerDialog(initial: SmbServer?, onDismiss: () -> Unit, onSaved: (SmbServer) -> Unit, initialPassword: String = "", initialType: String? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val isEdit = initial != null && SmbStore.server(initial.id) != null
-    var type by remember { mutableStateOf(initial?.type ?: "smb") }
+    var type by remember { mutableStateOf(initial?.type ?: initialType ?: "smb") }
     var label by remember { mutableStateOf(initial?.label ?: "") }
     var host by remember { mutableStateOf(initial?.host ?: "") }
     var url by remember { mutableStateOf(initial?.url ?: "") }

@@ -1,5 +1,6 @@
 package com.kn.explorer.ui
 
+import com.kn.explorer.data.UiRequests
 import androidx.annotation.StringRes
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -131,6 +132,7 @@ fun KnApp() {
                     onOpenWebAccess = { nav.navigate("webaccess") },
                     onOpenNetwork = { nav.navigate("network") },
                     onOpenSmb = { id, share, path -> nav.navigate(smbRoute(id, share, path)) },
+                    onOpenTransfers = { UiRequests.transfersTab = it; nav.navigate("transfers") },
                 )
             }
             composable(Tab.Files.route) {
@@ -146,7 +148,7 @@ fun KnApp() {
                 NetworkScreen(
                     onBack = { nav.popBackStack() },
                     onGuide = { nav.navigate("smbguide") },
-                    onTransfers = { nav.navigate("transfers") },
+                    onTransfers = { UiRequests.transfersTab = 0; nav.navigate("transfers") },
                     onOpen = { id, share, path -> nav.navigate(smbRoute(id, share, path)) },
                 )
             }

@@ -98,7 +98,7 @@ fun TransfersScreen(onBack: () -> Unit) {
         SyncStore.load()
         OfflineStore.load()
     }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(com.kn.explorer.data.UiRequests.transfersTab) }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().background(KnColors.TopBar).statusBarsPadding().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }

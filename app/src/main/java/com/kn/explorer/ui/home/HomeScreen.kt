@@ -1,5 +1,15 @@
 package com.kn.explorer.ui.home
 
+import androidx.compose.runtime.key
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.OfflinePin
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material3.TextButton
+import com.kn.explorer.data.HomePrefs
 import android.os.Environment
 import android.widget.Toast
 import androidx.annotation.StringRes
@@ -132,6 +142,7 @@ fun HomeScreen(
     onOpenWebAccess: () -> Unit,
     onOpenNetwork: () -> Unit,
     onOpenSmb: (serverId: String, share: String, path: String) -> Unit,
+    onOpenTransfers: (tab: Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -148,6 +159,10 @@ fun HomeScreen(
     var actionsFor by remember { mutableStateOf<FileItem?>(null) }
     var propsFor by remember { mutableStateOf<File?>(null) }
     var menu by remember { mutableStateOf(false) }
+    var customize by remember { mutableStateOf(false) }
+    val order by HomePrefs.order.collectAsStateWithLifecycle()
+    val hidden by HomePrefs.hidden.collectAsStateWithLifecycle()
+    val hiddenTiles by HomePrefs.hiddenTiles.collectAsStateWithLifecycle()
 
     val comingSoon: (Int) -> Unit = { phase ->
         Toast.makeText(context, context.getString(R.string.coming_soon, phase), Toast.LENGTH_SHORT).show()
@@ -169,6 +184,7 @@ fun HomeScreen(
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, stringResource(R.string.search)) }
+            IconButton(onClick = { customize = true }) { Icon(Icons.Outlined.Tune, stringResource(R.string.home_customize)) }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = KnColors.CardHigh) {
@@ -184,91 +200,110 @@ fun HomeScreen(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         ) {
             Spacer(Modifier.height(16.dp))
-            StorageCard(stats, onManage = { onOpenFolder(Environment.getExternalStorageDirectory()) })
+            order.filter { it !in hidden }.forEach { sec ->
+                key(sec) {
+                    when (sec) {
+                        "storage" -> {
+                    StorageCard(stats, onManage = { onOpenFolder(Environment.getExternalStorageDirectory()) })
 
-            SectionTitle(stringResource(R.string.categories))
-            Tile.entries.chunked(4).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
-                    row.forEach { tile ->
-                        CategoryTile(tile, stats?.let { tile.size(it) }, Modifier.weight(1f)) {
-                            when (tile) {
-                                Tile.IMAGES -> onOpenCategory(Category.IMAGES)
-                                Tile.VIDEOS -> onOpenCategory(Category.VIDEOS)
-                                Tile.AUDIO -> onOpenCategory(Category.AUDIO)
-                                Tile.DOCS -> onOpenCategory(Category.DOCS)
-                                Tile.ARCHIVES -> onOpenCategory(Category.ARCHIVES)
-                                Tile.DOWNLOADS -> onOpenFolder(
-                                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                        }
+                        "categories" -> {
+                    SectionTitle(stringResource(R.string.categories))
+                    Tile.entries.filter { it.name !in hiddenTiles }.chunked(4).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+                            row.forEach { tile ->
+                                CategoryTile(tile, stats?.let { tile.size(it) }, Modifier.weight(1f)) {
+                                    when (tile) {
+                                        Tile.IMAGES -> onOpenCategory(Category.IMAGES)
+                                        Tile.VIDEOS -> onOpenCategory(Category.VIDEOS)
+                                        Tile.AUDIO -> onOpenCategory(Category.AUDIO)
+                                        Tile.DOCS -> onOpenCategory(Category.DOCS)
+                                        Tile.ARCHIVES -> onOpenCategory(Category.ARCHIVES)
+                                        Tile.DOWNLOADS -> onOpenFolder(
+                                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                                        )
+                                        Tile.BIN -> onOpenBin()
+                                        Tile.APPS -> onOpenApps()
+                                    }
+                                }
+                            }
+                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                        }
+                        "web" -> {
+                    val web by WebAccess.status.collectAsStateWithLifecycle()
+                    val startWeb = rememberWebAccessStarter()
+                    WebAccessCard(
+                        running = web.running,
+                        url = web.localUrl ?: web.url,
+                        pin = web.pin,
+                        onOpen = onOpenWebAccess,
+                        onToggle = { on -> if (on) startWeb() else WebAccess.stop(context) },
+                    )
+
+                        }
+                        "network" -> {
+                    NetworkCard(onOpen = onOpenNetwork, onOpenSmb = onOpenSmb)
+
+                        }
+                        "tools" -> ToolsCard(onOpenNetwork, onOpenTransfers)
+                        "bookmarks" -> {
+                    if (bookmarks.isNotEmpty()) {
+                        SectionTitle(stringResource(R.string.bookmarks))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(bookmarks, key = { it }) { path ->
+                                BookmarkChip(
+                                    name = File(path).name.ifEmpty { path },
+                                    onClick = { onOpenFolder(File(path)) },
+                                    onLongClick = {
+                                        UserStore.toggleBookmark(context, path)
+                                        Toast.makeText(context, R.string.bookmark_removed, Toast.LENGTH_SHORT).show()
+                                    },
                                 )
-                                Tile.BIN -> onOpenBin()
-                                Tile.APPS -> onOpenApps()
                             }
                         }
                     }
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            val web by WebAccess.status.collectAsStateWithLifecycle()
-            val startWeb = rememberWebAccessStarter()
-            WebAccessCard(
-                running = web.running,
-                url = web.localUrl ?: web.url,
-                pin = web.pin,
-                onOpen = onOpenWebAccess,
-                onToggle = { on -> if (on) startWeb() else WebAccess.stop(context) },
-            )
 
-            Spacer(Modifier.height(10.dp))
-            NetworkCard(onOpen = onOpenNetwork, onOpenSmb = onOpenSmb)
-
-            if (bookmarks.isNotEmpty()) {
-                SectionTitle(stringResource(R.string.bookmarks))
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(bookmarks, key = { it }) { path ->
-                        BookmarkChip(
-                            name = File(path).name.ifEmpty { path },
-                            onClick = { onOpenFolder(File(path)) },
-                            onLongClick = {
-                                UserStore.toggleBookmark(context, path)
-                                Toast.makeText(context, R.string.bookmark_removed, Toast.LENGTH_SHORT).show()
-                            },
-                        )
+                        }
+                        "recents" -> {
+                    Row(Modifier.padding(top = 22.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.recent_files), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        if (existingRecents.size > 3) {
+                            Row(
+                                Modifier.clip(RoundedCornerShape(8.dp)).clickable { showAllRecents = !showAllRecents }.padding(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    stringResource(if (showAllRecents) R.string.show_less else R.string.view_all),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = KnColors.Turquoise,
+                                )
+                                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = KnColors.Turquoise, modifier = Modifier.size(18.dp))
+                            }
+                        }
                     }
-                }
-            }
-
-            Row(Modifier.padding(top = 22.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.recent_files), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                if (existingRecents.size > 3) {
-                    Row(
-                        Modifier.clip(RoundedCornerShape(8.dp)).clickable { showAllRecents = !showAllRecents }.padding(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    if (existingRecents.isEmpty()) {
                         Text(
-                            stringResource(if (showAllRecents) R.string.show_less else R.string.view_all),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = KnColors.Turquoise,
+                            stringResource(R.string.recent_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = KnColors.Muted,
+                            modifier = Modifier.padding(vertical = 12.dp),
                         )
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = KnColors.Turquoise, modifier = Modifier.size(18.dp))
+                    } else {
+                        existingRecents.take(if (showAllRecents) 20 else 3).forEach { f ->
+                            val item = remember(f) { FileItem(f.absolutePath, f.name, false, f.length(), f.lastModified(), 0, false) }
+                            FileRow(
+                                item, false,
+                                onClick = { FileOpener.open(context, f) },
+                                onLongClick = { actionsFor = item },
+                                onMore = { actionsFor = item },
+                            )
+                        }
                     }
-                }
-            }
-            if (existingRecents.isEmpty()) {
-                Text(
-                    stringResource(R.string.recent_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = KnColors.Muted,
-                    modifier = Modifier.padding(vertical = 12.dp),
-                )
-            } else {
-                existingRecents.take(if (showAllRecents) 20 else 3).forEach { f ->
-                    val item = remember(f) { FileItem(f.absolutePath, f.name, false, f.length(), f.lastModified(), 0, false) }
-                    FileRow(
-                        item, false,
-                        onClick = { FileOpener.open(context, f) },
-                        onLongClick = { actionsFor = item },
-                        onMore = { actionsFor = item },
-                    )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -289,6 +324,7 @@ fun HomeScreen(
         )
     }
     propsFor?.let { f -> PropertiesSheet(listOf(f)) { propsFor = null } }
+    if (customize) HomeCustomizeDialog { customize = false }
 }
 
 @Composable
@@ -304,7 +340,7 @@ private fun StorageCard(stats: StorageStats?, onManage: () -> Unit) {
     val total = (stats?.total ?: basic.totalBytes).coerceAtLeast(1L)
     val free = stats?.free ?: basic.freeBytes
 
-    Column(Modifier.fillMaxWidth().knCard().padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().knCard().clickable(onClick = onManage).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.storage_internal), style = MaterialTheme.typography.titleMedium)
@@ -314,15 +350,7 @@ private fun StorageCard(stats: StorageStats?, onManage: () -> Unit) {
                     color = KnColors.Muted,
                 )
             }
-            Text(
-                stringResource(R.string.manage),
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .border(1.dp, KnColors.Border, RoundedCornerShape(16.dp))
-                    .clickable(onClick = onManage)
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
-            )
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = KnColors.Muted)
         }
         Spacer(Modifier.height(14.dp))
 
@@ -493,4 +521,89 @@ private fun BookmarkChip(name: String, onClick: () -> Unit, onLongClick: () -> U
         Spacer(Modifier.width(8.dp))
         Text(name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
+
+/** Quick doors to cloud drives, the copy queue, folder sync and offline files. */
+@Composable
+private fun ToolsCard(onNetwork: () -> Unit, onTransfers: (Int) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        SectionTitle(stringResource(R.string.home_tools))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ToolTile(Icons.Outlined.Cloud, stringResource(R.string.tool_cloud), KnColors.Blue, Modifier.weight(1f), onNetwork)
+            ToolTile(Icons.Outlined.SwapVert, stringResource(R.string.tab_queue), KnColors.Turquoise, Modifier.weight(1f)) { onTransfers(0) }
+            ToolTile(Icons.Outlined.Sync, stringResource(R.string.tab_sync), KnColors.Green, Modifier.weight(1f)) { onTransfers(1) }
+            ToolTile(Icons.Outlined.OfflinePin, stringResource(R.string.tab_offline), KnColors.Amber, Modifier.weight(1f)) { onTransfers(2) }
+        }
+    }
+}
+
+@Composable
+private fun ToolTile(icon: ImageVector, label: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.knCard(radius = 14.dp).clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(color.tint()), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = color, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+private fun sectionLabel(id: String): Int = when (id) {
+    "storage" -> R.string.home_sec_storage
+    "categories" -> R.string.categories
+    "web" -> R.string.web_access
+    "network" -> R.string.home_sec_network
+    "tools" -> R.string.home_tools
+    "bookmarks" -> R.string.bookmarks
+    else -> R.string.recent_files
+}
+
+/** Choose which Home sections and category tiles show, and their order. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomeCustomizeDialog(onDismiss: () -> Unit) {
+    val order by HomePrefs.order.collectAsStateWithLifecycle()
+    val hidden by HomePrefs.hidden.collectAsStateWithLifecycle()
+    val hiddenTiles by HomePrefs.hiddenTiles.collectAsStateWithLifecycle()
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss, containerColor = KnColors.Card,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.home_customize), modifier = Modifier.weight(1f))
+                com.kn.explorer.ui.common.HelpButton(com.kn.explorer.ui.common.Help.HOME, dp = 36)
+            }
+        },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                order.forEachIndexed { i, id ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Switch(
+                            checked = id !in hidden, onCheckedChange = { HomePrefs.setVisible(id, it) },
+                            colors = SwitchDefaults.colors(checkedTrackColor = KnColors.Turquoise, checkedThumbColor = KnColors.Background),
+                        )
+                        Text(stringResource(sectionLabel(id)), modifier = Modifier.weight(1f).padding(start = 12.dp))
+                        IconButton(onClick = { HomePrefs.move(id, -1) }, enabled = i > 0) { Icon(Icons.Outlined.KeyboardArrowUp, null) }
+                        IconButton(onClick = { HomePrefs.move(id, 1) }, enabled = i < order.lastIndex) { Icon(Icons.Outlined.KeyboardArrowDown, null) }
+                    }
+                }
+                Text(stringResource(R.string.home_tiles), style = MaterialTheme.typography.labelMedium, color = KnColors.Muted, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Tile.entries.forEach { t ->
+                        val on = t.name !in hiddenTiles
+                        Text(
+                            stringResource(t.label), style = MaterialTheme.typography.labelMedium,
+                            color = if (on) KnColors.Background else KnColors.Text,
+                            modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (on) KnColors.Turquoise else KnColors.CardHigh)
+                                .clickable { HomePrefs.setTileVisible(t.name, !on) }.padding(horizontal = 12.dp, vertical = 7.dp),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.help_close), color = KnColors.Turquoise) } },
+        dismissButton = { TextButton(onClick = { HomePrefs.reset() }) { Text(stringResource(R.string.home_reset), color = KnColors.Muted) } },
+    )
 }

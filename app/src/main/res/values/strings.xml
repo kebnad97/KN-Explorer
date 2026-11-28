@@ -234,7 +234,7 @@
     <string name="web_auto_hint">On the PC, open your bookmark (for example http://kn-explorer.local:8080) and tick “Remember this PC” once: no address, no PIN, no phone in hand.</string>
 
     <string name="smb_title">Network shares</string>
-    <string name="smb_home_empty">Windows PCs and NAS on your Wi-Fi</string>
+    <string name="smb_home_empty">Windows PCs, NAS, WebDAV, Dropbox, OneDrive, Google Drive</string>
     <plurals name="smb_servers_count">
         <item quantity="one">%d saved server</item>
         <item quantity="other">%d saved servers</item>
@@ -493,4 +493,15 @@
     <string name="help_editor_t">Text editor</string>
     <string name="help_editor_w">Edit text and code files with syntax colours, line numbers, find and replace, undo and redo. Saving is safe: the file is only replaced once the new version is fully written.</string>
     <string name="help_editor_e">Example: open config.json, tap the magnifier, search “localhost”, replace it with “192.168.1.10” using All, then tap the disk icon to save.</string>
+    <string name="home_customize">Customize Home</string>
+    <string name="home_reset">Reset</string>
+    <string name="home_tiles">Category tiles</string>
+    <string name="home_tools">Cloud &amp; transfers</string>
+    <string name="home_sec_storage">Storage</string>
+    <string name="home_sec_network">Network</string>
+    <string name="tool_cloud">Cloud drives</string>
+    <string name="net_add_title">Add a server or cloud drive</string>
+    <string name="help_home_t">Customize Home</string>
+    <string name="help_home_w">Turn sections on or off and move them up or down. Tap a category chip to hide or show its tile. Reset restores the default layout.</string>
+    <string name="help_home_e">Example: hide Bin and Apps, then move Recent files above Categories.</string>
 </resources>

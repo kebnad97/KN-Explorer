@@ -237,7 +237,7 @@
     <string name="web_auto_hint">Sur le PC, ouvrez votre favori (par exemple http://kn-explorer.local:8080) et cochez « Se souvenir de ce PC » une fois : plus d’adresse, plus de code, plus besoin du téléphone.</string>
 
     <string name="smb_title">Partages réseau</string>
-    <string name="smb_home_empty">PC Windows et NAS sur votre Wi-Fi</string>
+    <string name="smb_home_empty">PC Windows, NAS, WebDAV, Dropbox, OneDrive, Google Drive</string>
     <plurals name="smb_servers_count">
         <item quantity="one">%d serveur enregistré</item>
         <item quantity="many">%d serveurs enregistrés</item>
@@ -497,4 +497,15 @@
     <string name="help_editor_t">Éditeur de texte</string>
     <string name="help_editor_w">Modifiez les fichiers texte et code avec couleurs de syntaxe, numéros de ligne, recherche et remplacement, annuler/rétablir. L’enregistrement est sûr : le fichier n’est remplacé qu’une fois l’écriture terminée.</string>
     <string name="help_editor_e">Exemple : ouvrez config.json, touchez la loupe, cherchez « localhost », remplacez-le par « 192.168.1.10 » avec Tout, puis touchez la disquette pour enregistrer.</string>
+    <string name="home_customize">Personnaliser l’accueil</string>
+    <string name="home_reset">Réinitialiser</string>
+    <string name="home_tiles">Tuiles de catégories</string>
+    <string name="home_tools">Cloud et transferts</string>
+    <string name="home_sec_storage">Stockage</string>
+    <string name="home_sec_network">Réseau</string>
+    <string name="tool_cloud">Cloud</string>
+    <string name="net_add_title">Ajouter un serveur ou un cloud</string>
+    <string name="help_home_t">Personnaliser l’accueil</string>
+    <string name="help_home_w">Activez ou masquez les sections et déplacez-les vers le haut ou le bas. Touchez une catégorie pour masquer ou afficher sa tuile. Réinitialiser rétablit la disposition par défaut.</string>
+    <string name="help_home_e">Exemple : masquez Corbeille et Apps, puis placez Fichiers récents au-dessus des Catégories.</string>
 </resources>

@@ -12,8 +12,8 @@ android {
         applicationId = "com.kn.explorer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 27
-        versionName = "0.12.0"
+        versionCode = 28
+        versionName = "0.12.1"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -22,7 +22,7 @@ android {
     }
 
     // Release signing: the CI passes the keystore through environment variables (see .github/workflows/release.yml).
-    // Without them the release build is signed with the debug key so it still installs.
+    // Without them the release APK is left unsigned.
     val ksPath = System.getenv("KN_KEYSTORE_FILE")
     signingConfigs {
         if (ksPath != null && File(ksPath).exists()) {
@@ -37,7 +37,7 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
