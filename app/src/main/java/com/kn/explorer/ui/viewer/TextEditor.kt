@@ -183,7 +183,7 @@ fun TextEditor(file: File, onClose: () -> Unit) {
             }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, null) }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = KnColors.CardHigh) {
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = KnColors.SheetHigh) {
                     DropdownMenuItem(text = { Text((if (wrap) "✓ " else "") + stringResource(R.string.ed_wrap)) }, onClick = { wrap = !wrap; ViewerPrefs.setWrap(context, wrap) })
                     DropdownMenuItem(text = { Text((if (lines) "✓ " else "") + stringResource(R.string.ed_line_numbers)) }, onClick = { lines = !lines; ViewerPrefs.setLineNumbers(context, lines) })
                     DropdownMenuItem(text = { Text(stringResource(R.string.ed_font_up, font)) }, onClick = { font = (font + 1).coerceAtMost(24); ViewerPrefs.setFontSp(context, font) })
@@ -250,7 +250,7 @@ fun TextEditor(file: File, onClose: () -> Unit) {
 
     if (askLeave) {
         AlertDialog(
-            onDismissRequest = { askLeave = false }, containerColor = KnColors.Card,
+            onDismissRequest = { askLeave = false }, containerColor = KnColors.Sheet,
             title = { Text(stringResource(R.string.ed_unsaved_title)) },
             text = { Text(stringResource(R.string.ed_unsaved_msg, file.name)) },
             confirmButton = { TextButton(onClick = { askLeave = false; save { onClose() } }) { Text(stringResource(R.string.save), color = KnColors.Turquoise) } },

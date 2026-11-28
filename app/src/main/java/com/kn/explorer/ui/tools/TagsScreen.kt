@@ -76,7 +76,7 @@ fun TagsScreen(onBack: () -> Unit, onOpenFolder: (File) -> Unit) {
 fun TagDialog(files: List<File>, onDismiss: () -> Unit) {
     var tick by remember { mutableIntStateOf(0) }
     AlertDialog(
-        onDismissRequest = onDismiss, containerColor = KnColors.Card,
+        onDismissRequest = onDismiss, containerColor = KnColors.Sheet,
         title = { Text(stringResource(R.string.tag_action)) },
         text = {
             Column {

@@ -17,19 +17,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object KnColors {
-    // Surfaces
-    val Background = Color(0xFF131C1E)
-    val TopBar = Color(0xFF0F1719)
-    val Card = Color(0xFF182325)
-    val CardHigh = Color(0xFF1E2B2E)
-    val Border = Color(0xFF2B3B3E)
-    val Divider = Color(0xFF223033)
-    val Track = Color(0xFF263437)
+    // Flat, translucent surfaces: white washes over a deep background, hairline borders, no shadows
+    val Background = Color(0xFF0D1315)
+    val TopBar = Color(0xFF0D1315)
+    val Card = Color(0x0DFFFFFF)
+    val CardHigh = Color(0x17FFFFFF)
+    val Border = Color(0x14FFFFFF)
+    val Divider = Color(0x0FFFFFFF)
+    val Track = Color(0x1FFFFFFF)
+
+    // Opaque versions for anything that floats above content (dialogs, menus, sheets, bars)
+    val Sheet = Color(0xFF172023)
+    val SheetHigh = Color(0xFF1D292C)
+    val Overlay = Color(0xF0172023)
 
     // Brand
     val Turquoise = Color(0xFF40E0D0)
-    val TurquoiseDim = Color(0xFF173A3B)
-    val TurquoiseBorder = Color(0xFF2E8C84)
+    val TurquoiseDim = Color(0x2440E0D0)
+    val TurquoiseBorder = Color(0x7340E0D0)
 
     // Text
     val Text = Color(0xFFE6EEEE)
@@ -61,11 +66,11 @@ object KnColors {
 fun Color.tint(): Color = copy(alpha = 0.18f)
 
 /** Bordered card used across the app (matches the design). */
-fun Modifier.knCard(selected: Boolean = false, radius: Dp = 16.dp, color: Color = KnColors.Card): Modifier =
+fun Modifier.knCard(selected: Boolean = false, radius: Dp = 18.dp, color: Color = KnColors.Card): Modifier =
     this
         .clip(RoundedCornerShape(radius))
         .background(if (selected) KnColors.TurquoiseDim else color)
-        .border(1.dp, if (selected) KnColors.TurquoiseBorder else KnColors.Border, RoundedCornerShape(radius))
+        .border(0.75.dp, if (selected) KnColors.TurquoiseBorder else KnColors.Border, RoundedCornerShape(radius))
 
 private val KnColorScheme = darkColorScheme(
     primary = KnColors.Turquoise,
@@ -80,26 +85,37 @@ private val KnColorScheme = darkColorScheme(
     onSurface = KnColors.Text,
     surfaceVariant = KnColors.Card,
     onSurfaceVariant = KnColors.Muted,
-    surfaceContainer = KnColors.Card,
-    surfaceContainerHigh = KnColors.CardHigh,
-    surfaceContainerHighest = KnColors.CardHigh,
-    surfaceContainerLow = KnColors.Card,
+    surfaceContainer = KnColors.Sheet,
+    surfaceContainerHigh = KnColors.SheetHigh,
+    surfaceContainerHighest = KnColors.SheetHigh,
+    surfaceContainerLow = KnColors.Sheet,
+    surfaceTint = Color.Transparent,
     outline = KnColors.Divider,
     outlineVariant = KnColors.Divider,
     error = KnColors.Danger,
 )
 
 private val KnTypography = Typography(
-    titleLarge = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Medium),
-    titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium),
+    headlineMedium = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
+    titleLarge = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
+    titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.1).sp),
+    titleSmall = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
     bodyLarge = TextStyle(fontSize = 15.sp),
     bodyMedium = TextStyle(fontSize = 14.sp),
-    bodySmall = TextStyle(fontSize = 12.sp),
-    labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium),
-    labelSmall = TextStyle(fontSize = 11.sp),
+    bodySmall = TextStyle(fontSize = 12.sp, letterSpacing = 0.1.sp),
+    labelLarge = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium),
+    labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp),
+    labelSmall = TextStyle(fontSize = 11.sp, letterSpacing = 0.2.sp),
 )
 
 @Composable
 fun KnExplorerTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = KnColorScheme, typography = KnTypography, content = content)
+    MaterialTheme(
+        colorScheme = KnColorScheme, typography = KnTypography,
+        shapes = androidx.compose.material3.Shapes(
+            extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(16.dp),
+            large = RoundedCornerShape(22.dp), extraLarge = RoundedCornerShape(28.dp),
+        ),
+        content = content,
+    )
 }

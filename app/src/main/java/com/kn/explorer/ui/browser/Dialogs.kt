@@ -74,7 +74,7 @@ fun DeleteDialog(count: Int, onConfirm: (permanent: Boolean) -> Unit, onDismiss:
     var permanent by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = KnColors.Card,
+        containerColor = KnColors.Sheet,
         title = { Text(stringResource(if (permanent) R.string.delete_title_forever else R.string.delete_title_bin, count)) },
         text = {
             Row(
@@ -109,7 +109,7 @@ fun NameDialog(title: String, initial: String, isDirectory: Boolean, onConfirm: 
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = KnColors.Card,
+        containerColor = KnColors.Sheet,
         title = { Text(title) },
         text = {
             OutlinedTextField(
@@ -134,7 +134,7 @@ fun NameDialog(title: String, initial: String, isDirectory: Boolean, onConfirm: 
 fun ProgressDialog(label: String, fraction: Float, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = {},
-        containerColor = KnColors.Card,
+        containerColor = KnColors.Sheet,
         title = { Text(label) },
         text = {
             Column {
@@ -166,7 +166,7 @@ fun PropertiesSheet(files: List<File>, onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = KnColors.Card,
+        containerColor = KnColors.Sheet,
     ) {
         Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 20.dp)) {
             Text(stringResource(R.string.action_properties), style = MaterialTheme.typography.titleMedium)
@@ -254,7 +254,7 @@ fun PasswordDialog(wrong: Boolean, onConfirm: (String) -> Unit, onDismiss: () ->
     LaunchedEffect(Unit) { focus.requestFocus() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = KnColors.Card,
+        containerColor = KnColors.Sheet,
         title = { Text(stringResource(R.string.archive_password_title)) },
         text = {
             Column {
@@ -302,7 +302,7 @@ fun CreateArchiveDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = KnColors.Card,
+        containerColor = KnColors.Sheet,
         title = { Text(stringResource(R.string.create_archive)) },
         text = {
             Column {

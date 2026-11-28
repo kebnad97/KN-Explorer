@@ -6,26 +6,31 @@ import android.content.pm.PackageManager
 import com.kn.explorer.R
 
 /**
- * Switches the launcher icon by enabling one <activity-alias> (Icon1..Icon8) and disabling the others.
- * Icon 2 is enabled in the manifest, so it's the default.
+ * Switches the launcher icon by enabling one <activity-alias> (3D dark, 3D light, 2D dark, 2D light) and disabling the others.
+ * 3D dark is enabled in the manifest, so it's the default.
  */
 object AppIconManager {
 
-    const val DEFAULT = 2
-    val ids = 1..8
+    const val DEFAULT = 1
+    val ids = 1..4
+
+    private val names = mapOf(1 to "IconKn3dDark", 2 to "IconKn3dLight", 3 to "IconKn2dDark", 4 to "IconKn2dLight")
+
+    fun labelRes(id: Int): Int = when (id) {
+        1 -> R.string.icon_3d_dark
+        2 -> R.string.icon_3d_light
+        3 -> R.string.icon_2d_dark
+        else -> R.string.icon_2d_light
+    }
 
     fun previewRes(id: Int): Int = when (id) {
         1 -> R.drawable.icon_preview_1
         2 -> R.drawable.icon_preview_2
         3 -> R.drawable.icon_preview_3
-        4 -> R.drawable.icon_preview_4
-        5 -> R.drawable.icon_preview_5
-        6 -> R.drawable.icon_preview_6
-        7 -> R.drawable.icon_preview_7
-        else -> R.drawable.icon_preview_8
+        else -> R.drawable.icon_preview_4
     }
 
-    private fun component(context: Context, id: Int) = ComponentName(context.packageName, "com.kn.explorer.Icon$id")
+    private fun component(context: Context, id: Int) = ComponentName(context.packageName, "com.kn.explorer.${names.getValue(id)}")
 
     fun current(context: Context): Int {
         val pm = context.packageManager

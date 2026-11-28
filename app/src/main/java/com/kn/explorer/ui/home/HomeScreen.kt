@@ -193,7 +193,7 @@ fun HomeScreen(
             IconButton(onClick = { customize = true }) { Icon(Icons.Outlined.Tune, stringResource(R.string.home_customize)) }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more)) }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = KnColors.CardHigh) {
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = KnColors.SheetHigh) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.refresh)) },
                         onClick = { menu = false; refreshKey++ },
@@ -577,7 +577,7 @@ private fun HomeCustomizeDialog(onDismiss: () -> Unit) {
     val hidden by HomePrefs.hidden.collectAsStateWithLifecycle()
     val hiddenTiles by HomePrefs.hiddenTiles.collectAsStateWithLifecycle()
     androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss, containerColor = KnColors.Card,
+        onDismissRequest = onDismiss, containerColor = KnColors.Sheet,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.home_customize), modifier = Modifier.weight(1f))

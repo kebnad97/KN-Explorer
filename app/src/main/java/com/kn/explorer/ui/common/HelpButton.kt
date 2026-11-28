@@ -73,7 +73,7 @@ fun HelpButton(topic: Help, modifier: Modifier = Modifier, dp: Int = 40) {
 fun HelpDialog(topic: Help, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = KnColors.Card,
+        containerColor = KnColors.Sheet,
         title = { Text(stringResource(topic.title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {

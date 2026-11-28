@@ -637,4 +637,15 @@
     <string name="help_searchf_t">Search filters</string>
     <string name="help_searchf_w">Narrow results by type, size and date. Save a search to run it again with one tap.</string>
     <string name="help_searchf_e">Example: Videos, 100 MB+, This month.</string>
+    <string name="dual_swap">Swap</string>
+    <string name="dual_same">Same folder</string>
+    <string name="dual_auto">Auto</string>
+    <string name="dual_side">Side by side</string>
+    <string name="dual_stack">Stacked</string>
+    <string name="dual_copy_to">Copy</string>
+    <string name="dual_move_to">Move</string>
+    <string name="icon_3d_dark">3D dark</string>
+    <string name="icon_3d_light">3D light</string>
+    <string name="icon_2d_dark">2D dark</string>
+    <string name="icon_2d_light">2D light</string>
 </resources>

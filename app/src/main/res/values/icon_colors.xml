@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_kn_1_bg">#FF2E363E</color>
-    <color name="ic_kn_2_bg">#FF112225</color>
-    <color name="ic_kn_3_bg">#FFF5F8F9</color>
-    <color name="ic_kn_4_bg">#FFF2F6F7</color>
-    <color name="ic_kn_5_bg">#FF0F2024</color>
-    <color name="ic_kn_6_bg">#FF2A343A</color>
-    <color name="ic_kn_7_bg">#FFF1F4F7</color>
-    <color name="ic_kn_8_bg">#FFEEF2F4</color>
+    <color name="ic_kn_1_bg">#FF2E3438</color>
+    <color name="ic_kn_2_bg">#FFE7EBED</color>
+    <color name="ic_kn_3_bg">#FF161B1E</color>
+    <color name="ic_kn_4_bg">#FFF2F5F6</color>
 </resources>

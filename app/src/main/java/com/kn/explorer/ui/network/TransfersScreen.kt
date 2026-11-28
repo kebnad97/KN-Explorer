@@ -250,7 +250,7 @@ private fun SyncDialog(initial: SyncTask?, servers: List<com.kn.explorer.data.sm
     val effShare = if (srv != null && srv.type != "smb") Smb.ROOT_SHARE else share
     val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = KnColors.Turquoise, cursorColor = KnColors.Turquoise, focusedLabelColor = KnColors.Turquoise)
     AlertDialog(
-        onDismissRequest = onDismiss, containerColor = KnColors.Card,
+        onDismissRequest = onDismiss, containerColor = KnColors.Sheet,
         title = { Text(stringResource(R.string.sync_add)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {

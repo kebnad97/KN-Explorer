@@ -55,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import com.kn.explorer.R
@@ -143,13 +144,17 @@ private fun AppIconPicker() {
     val context = LocalContext.current
     var current by remember { mutableIntStateOf(AppIconManager.current(context)) }
     Column(Modifier.fillMaxWidth().knCard().padding(12.dp)) {
-        AppIconManager.ids.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { id ->
-                    val selected = id == current
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AppIconManager.ids.forEach { id ->
+                val selected = id == current
+                Column(
+                    Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Box(
                         Modifier
-                            .weight(1f)
+                            .fillMaxWidth()
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(18.dp))
                             .border(
@@ -164,24 +169,29 @@ private fun AppIconPicker() {
                                     Toast.makeText(context, R.string.app_icon_changed, Toast.LENGTH_LONG).show()
                                 }
                             }
-                            .padding(8.dp),
+                            .padding(6.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Image(
                             painterResource(AppIconManager.previewRes(id)),
-                            contentDescription = "Icon $id",
+                            contentDescription = stringResource(AppIconManager.labelRes(id)),
                             modifier = Modifier.fillMaxSize(),
                         )
                         if (selected) {
                             CheckBadge(Modifier.align(Alignment.BottomEnd).size(20.dp))
                         }
                     }
+                    Text(
+                        stringResource(AppIconManager.labelRes(id)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (selected) KnColors.Turquoise else KnColors.Muted,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                    )
                 }
-                // keep the last row's tiles the same size
-                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
-            Spacer(Modifier.height(10.dp))
         }
+        Spacer(Modifier.height(10.dp))
         Text(
             stringResource(R.string.app_icon_hint),
             style = MaterialTheme.typography.bodySmall,

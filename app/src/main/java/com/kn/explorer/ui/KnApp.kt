@@ -118,8 +118,8 @@ fun KnApp() {
                             selectedIconColor = KnColors.Turquoise,
                             selectedTextColor = KnColors.Text,
                             indicatorColor = KnColors.TurquoiseDim,
-                            unselectedIconColor = KnColors.Text,
-                            unselectedTextColor = KnColors.Text,
+                            unselectedIconColor = KnColors.Muted,
+                            unselectedTextColor = KnColors.Muted,
                         ),
                     )
                 }

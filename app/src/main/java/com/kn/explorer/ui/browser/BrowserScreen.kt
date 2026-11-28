@@ -110,6 +110,7 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
     val activeTab by tabsVm.active.collectAsStateWithLifecycle()
     val split by tabsVm.split.collectAsStateWithLifecycle()
     val activePane by tabsVm.activePane.collectAsStateWithLifecycle()
+    val orient by tabsVm.orient.collectAsStateWithLifecycle()
 
     val vmA = remember(activeTab) { TabsViewModel.browserVm(owner, TabsViewModel.tabKey(activeTab)) }
     val vmB = remember { TabsViewModel.browserVm(owner, TabsViewModel.SECOND_PANE_KEY) }
@@ -141,9 +142,9 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
 
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
     LaunchedEffect(wide) {
-        if (wide && !tabsVm.autoSplitDone && com.kn.explorer.data.HomePrefs.tabletSplit) {
+        if (wide && !tabsVm.autoSplitDone && com.kn.explorer.data.HomePrefs.tabletSplit && !com.kn.explorer.data.HomePrefs.dualChosen) {
             tabsVm.autoSplitDone = true
-            if (!split) tabsVm.toggleSplit()
+            if (!split) tabsVm.autoSplit()
         }
     }
     LaunchedEffect(vmA, vmB) {
@@ -226,7 +227,7 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                         IconButton(onClick = { showMenu = true }) {
                             Icon(Icons.Outlined.MoreVert, stringResource(R.string.more))
                         }
-                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }, containerColor = KnColors.CardHigh) {
+                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }, containerColor = KnColors.SheetHigh) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.new_tab)) },
                                 leadingIcon = { Icon(Icons.Outlined.Add, null) },
@@ -267,19 +268,32 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
             }
         }
 
+        if (split && otherVm != null) {
+            DualStrip(
+                orient = orient,
+                canSend = selecting,
+                onSwap = { val a = vmA.dir.value; val b = vmB.dir.value; vmA.open(b); vmB.open(a) },
+                onSame = { otherVm.open(vm.dir.value) },
+                onOrient = { tabsVm.cycleOrient() },
+                onCopy = { vm.sendSelectionTo(otherVm.dir.value, move = false) },
+                onMove = { vm.sendSelectionTo(otherVm.dir.value, move = true) },
+            )
+        }
+
         // ---------- Panes ----------
         Box(Modifier.fillMaxSize()) {
             if (split) {
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    if (maxWidth > maxHeight) {
+                    val side = when (orient) { 1 -> true; 2 -> false; else -> maxWidth > maxHeight }
+                    if (side) {
                         Row(Modifier.fillMaxSize()) {
-                            Pane(vmA, compact = true, highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, modifier = Modifier.weight(1f).fillMaxHeight())
-                            Pane(vmB, compact = true, highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                            Pane(vmA, compact = true, tag = "1", highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                            Pane(vmB, compact = true, tag = "2", highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, modifier = Modifier.weight(1f).fillMaxHeight())
                         }
                     } else {
                         Column(Modifier.fillMaxSize()) {
-                            Pane(vmA, compact = true, highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, modifier = Modifier.weight(1f).fillMaxWidth())
-                            Pane(vmB, compact = true, highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, modifier = Modifier.weight(1f).fillMaxWidth())
+                            Pane(vmA, compact = true, tag = "1", highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, modifier = Modifier.weight(1f).fillMaxWidth())
+                            Pane(vmB, compact = true, tag = "2", highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, modifier = Modifier.weight(1f).fillMaxWidth())
                         }
                     }
                 }
@@ -394,6 +408,7 @@ private fun Pane(
     highlighted: Boolean,
     onActivate: () -> Unit,
     modifier: Modifier,
+    tag: String? = null,
 ) {
     val context = LocalContext.current
     val openArchive = LocalArchiveOpener.current
@@ -443,7 +458,17 @@ private fun Pane(
             }
     ) {
         if (compact) Spacer(Modifier.height(2.dp)) else Spacer(Modifier.height(6.dp))
-        Breadcrumbs(vm.breadcrumbs(dir), vm.root, onClick = { vm.open(it) })
+        if (tag != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    tag, style = MaterialTheme.typography.labelMedium,
+                    color = if (highlighted) KnColors.Background else KnColors.Muted,
+                    modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(8.dp))
+                        .background(if (highlighted) KnColors.Turquoise else KnColors.CardHigh).padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+                Box(Modifier.weight(1f)) { Breadcrumbs(vm.breadcrumbs(dir), vm.root, onClick = { vm.open(it) }) }
+            }
+        } else Breadcrumbs(vm.breadcrumbs(dir), vm.root, onClick = { vm.open(it) })
         if (!compact) SortChips(sort) { vm.setSort(it) }
 
         Box(Modifier.fillMaxSize()) {

@@ -83,7 +83,7 @@ fun SelectionTopBar(
         }
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more)) }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = KnColors.CardHigh) {
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = KnColors.SheetHigh) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_rename)) },
                     leadingIcon = { Icon(Icons.Outlined.DriveFileRenameOutline, null) },
@@ -139,7 +139,7 @@ fun ActionBar(
     onDelete: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().knCard(radius = 20.dp, color = KnColors.CardHigh).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth().knCard(radius = 22.dp, color = KnColors.Overlay).padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         // In split screen these send the selection straight to the other pane
@@ -184,7 +184,7 @@ private fun BarAction(
 @Composable
 fun PasteBar(count: Int, cut: Boolean, onPaste: () -> Unit, onCancel: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().knCard(radius = 20.dp, color = KnColors.CardHigh)
+        Modifier.fillMaxWidth().knCard(radius = 22.dp, color = KnColors.Overlay)
             .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

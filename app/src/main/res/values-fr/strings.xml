@@ -641,4 +641,15 @@
     <string name="help_searchf_t">Filtres de recherche</string>
     <string name="help_searchf_w">Affinez les résultats par type, taille et date. Enregistrez une recherche pour la relancer en un geste.</string>
     <string name="help_searchf_e">Exemple : Vidéos, 100 Mo+, Ce mois.</string>
+    <string name="dual_swap">Inverser</string>
+    <string name="dual_same">Même dossier</string>
+    <string name="dual_auto">Auto</string>
+    <string name="dual_side">Côte à côte</string>
+    <string name="dual_stack">Empilé</string>
+    <string name="dual_copy_to">Copier</string>
+    <string name="dual_move_to">Déplacer</string>
+    <string name="icon_3d_dark">3D sombre</string>
+    <string name="icon_3d_light">3D clair</string>
+    <string name="icon_2d_dark">2D sombre</string>
+    <string name="icon_2d_light">2D clair</string>
 </resources>

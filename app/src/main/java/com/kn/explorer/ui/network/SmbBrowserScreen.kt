@@ -343,7 +343,7 @@ fun SmbBrowserScreen(
                 if (share != null) {
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, null) }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = KnColors.CardHigh) {
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = KnColors.SheetHigh) {
                             val pinned = server != null && SmbStore.isBookmarked(server.id, share!!, path)
                             DropdownMenuItem(
                                 text = { Text(stringResource(if (pinned) R.string.smb_unpin else R.string.smb_pin)) },
@@ -412,7 +412,7 @@ fun SmbBrowserScreen(
                     val chosen = entries?.filter { it.path in selected } ?: emptyList()
                     when {
                         selecting -> Row(
-                            Modifier.fillMaxWidth().knCard(radius = 20.dp, color = KnColors.CardHigh).horizontalScroll(rememberScrollState()).padding(vertical = 8.dp, horizontal = 4.dp),
+                            Modifier.fillMaxWidth().knCard(radius = 22.dp, color = KnColors.Overlay).horizontalScroll(rememberScrollState()).padding(vertical = 8.dp, horizontal = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             SmbBarButton(Icons.Outlined.ContentCopy, stringResource(R.string.action_copy), KnColors.Text) {
@@ -478,7 +478,7 @@ fun SmbBrowserScreen(
                                 contentColor = KnColors.Background,
                                 shape = RoundedCornerShape(18.dp),
                             ) { Icon(Icons.Outlined.Upload, stringResource(R.string.smb_upload)) }
-                            DropdownMenu(expanded = fabMenu, onDismissRequest = { fabMenu = false }, containerColor = KnColors.CardHigh) {
+                            DropdownMenu(expanded = fabMenu, onDismissRequest = { fabMenu = false }, containerColor = KnColors.SheetHigh) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.smb_upload_files)) },
                                     leadingIcon = { Icon(Icons.Outlined.Upload, null) },
@@ -594,7 +594,7 @@ private fun DestinationDialog(filesDir: File, onPick: (File) -> Unit, onDismiss:
     val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = KnColors.Card,
+        containerColor = KnColors.Sheet,
         title = { Text(stringResource(R.string.smb_save_to)) },
         text = {
             Column {

@@ -127,7 +127,7 @@ fun BinScreen(onBack: () -> Unit) {
     if (confirmEmpty) {
         AlertDialog(
             onDismissRequest = { confirmEmpty = false },
-            containerColor = KnColors.Card,
+            containerColor = KnColors.Sheet,
             title = { Text(stringResource(R.string.bin_empty_confirm)) },
             confirmButton = {
                 TextButton(onClick = {

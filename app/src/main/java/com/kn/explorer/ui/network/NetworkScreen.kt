@@ -281,7 +281,7 @@ private fun ServerRow(s: SmbServer, onOpen: () -> Unit, onEdit: () -> Unit, onDe
         }
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, null, tint = KnColors.Muted) }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = KnColors.CardHigh) {
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = KnColors.SheetHigh) {
                 if (onWake != null) DropdownMenuItem(text = { Text(stringResource(R.string.wol_wake)) }, leadingIcon = { Icon(Icons.Outlined.PowerSettingsNew, null) }, onClick = { menu = false; onWake() })
                 DropdownMenuItem(text = { Text(stringResource(R.string.smb_edit)) }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, onClick = { menu = false; onEdit() })
                 DropdownMenuItem(
@@ -367,7 +367,7 @@ fun ServerDialog(initial: SmbServer?, onDismiss: () -> Unit, onSaved: (SmbServer
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = KnColors.Card,
+        containerColor = KnColors.Sheet,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(if (isEdit) R.string.smb_edit else R.string.smb_add_server), modifier = Modifier.weight(1f))
@@ -412,7 +412,7 @@ fun ServerDialog(initial: SmbServer?, onDismiss: () -> Unit, onSaved: (SmbServer
                                     SmbStore.upsert(context, s, pwArg())
                                     com.kn.explorer.data.remote.CloudAuth.begin(context, SmbStore.server(s.id) ?: s)
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = KnColors.CardHigh, contentColor = KnColors.Turquoise),
+                                colors = ButtonDefaults.buttonColors(containerColor = KnColors.SheetHigh, contentColor = KnColors.Turquoise),
                             ) { Text(stringResource(R.string.cloud_sign_in)) }
                             if (signedIn) Text(stringResource(R.string.cloud_signed_in), color = KnColors.Green, style = MaterialTheme.typography.bodySmall)
                         }

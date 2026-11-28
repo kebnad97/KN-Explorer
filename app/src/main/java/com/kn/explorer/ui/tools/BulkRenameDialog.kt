@@ -50,7 +50,7 @@ fun BulkRenameDialog(files: List<File>, onConfirm: (List<Pair<File, String>>) ->
     val changed = plan.filter { it.first.name != it.second }
 
     AlertDialog(
-        onDismissRequest = onDismiss, containerColor = KnColors.Card,
+        onDismissRequest = onDismiss, containerColor = KnColors.Sheet,
         title = { Text(stringResource(R.string.bulk_title, files.size)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {

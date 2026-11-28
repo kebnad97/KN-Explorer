@@ -104,10 +104,10 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- One launcher entry per app icon. Only the chosen one is enabled (default: Icon2). -->
+        <!-- One launcher entry per app icon: 3D dark (default), 3D light, 2D dark, 2D light. Only the chosen one is enabled. -->
         <activity-alias
-            android:name=".Icon1"
-            android:enabled="false"
+            android:name=".IconKn3dDark"
+            android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_kn_1"
             android:roundIcon="@mipmap/ic_kn_1"
@@ -119,8 +119,8 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".Icon2"
-            android:enabled="true"
+            android:name=".IconKn3dLight"
+            android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_kn_2"
             android:roundIcon="@mipmap/ic_kn_2"
@@ -132,7 +132,7 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".Icon3"
+            android:name=".IconKn2dDark"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_kn_3"
@@ -145,64 +145,11 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".Icon4"
+            android:name=".IconKn2dLight"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/ic_kn_4"
             android:roundIcon="@mipmap/ic_kn_4"
-            android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name=".Icon5"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_kn_5"
-            android:roundIcon="@mipmap/ic_kn_5"
-            android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name=".Icon6"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_kn_6"
-            android:roundIcon="@mipmap/ic_kn_6"
-            android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name=".Icon7"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_kn_7"
-            android:roundIcon="@mipmap/ic_kn_7"
-            android:label="@string/app_name"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity-alias
-            android:name=".Icon8"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_kn_8"
-            android:roundIcon="@mipmap/ic_kn_8"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>

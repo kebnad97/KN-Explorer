@@ -154,7 +154,7 @@ fun AppsScreen(onOpenFolder: (java.io.File) -> Unit) {
                     IconButton(onClick = { searching = true }) { Icon(Icons.Outlined.Search, stringResource(R.string.search)) }
                     Box {
                         IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_by)) }
-                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }, containerColor = KnColors.CardHigh) {
+                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }, containerColor = KnColors.SheetHigh) {
                             AppSort.entries.forEach { s ->
                                 DropdownMenuItem(
                                     text = { Text(stringResource(s.labelRes())) },
@@ -217,7 +217,7 @@ fun AppsScreen(onOpenFolder: (java.io.File) -> Unit) {
             if (selecting) {
                 Row(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp)
-                        .knCard(radius = 20.dp, color = KnColors.CardHigh).padding(vertical = 8.dp),
+                        .knCard(radius = 22.dp, color = KnColors.Overlay).padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
                     BarButton(Icons.Outlined.Download, stringResource(R.string.extract_apk)) { vm.extract(vm.selectedApps()) }
@@ -391,7 +391,7 @@ private fun AppDetailsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = KnColors.Card,
+        containerColor = KnColors.Sheet,
     ) {
         Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

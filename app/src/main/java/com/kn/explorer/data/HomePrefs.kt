@@ -41,9 +41,20 @@ object HomePrefs {
         get() = p().getBoolean("tabletSplit", true)
         set(v) { p().edit().putBoolean("tabletSplit", v).apply() }
 
+    /** 0 = automatic, 1 = side by side, 2 = stacked. */
+    var dualOrient: Int
+        get() = p().getInt("dualOrient", 0)
+        set(v) { p().edit().putInt("dualOrient", v).apply() }
+    var dualChosen: Boolean
+        get() = p().getBoolean("dualChosen", false)
+        set(v) { p().edit().putBoolean("dualChosen", v).apply() }
+    var dualOn: Boolean
+        get() = p().getBoolean("dualOn", false)
+        set(v) { p().edit().putBoolean("dualOn", v).apply() }
+
     fun reset() {
-        val ts = tabletSplit
-        p().edit().clear().putBoolean("tabletSplit", ts).apply()
+        val ts = tabletSplit; val o = dualOrient; val c = dualChosen; val on = dualOn
+        p().edit().clear().putBoolean("tabletSplit", ts).putInt("dualOrient", o).putBoolean("dualChosen", c).putBoolean("dualOn", on).apply()
         _order.value = sections; _hidden.value = emptySet(); _hiddenTiles.value = emptySet()
     }
 }

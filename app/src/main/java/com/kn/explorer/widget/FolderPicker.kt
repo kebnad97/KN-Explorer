@@ -41,7 +41,7 @@ fun FolderPickerDialog(start: String, onPick: (File) -> Unit, onDismiss: () -> U
         dir.listFiles()?.filter { it.isDirectory && !it.name.startsWith(".") }?.sortedBy { it.name.lowercase() }.orEmpty()
     }
     AlertDialog(
-        onDismissRequest = onDismiss, containerColor = KnColors.Card,
+        onDismissRequest = onDismiss, containerColor = KnColors.Sheet,
         title = { Text(dir.name.ifEmpty { "/" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         text = {
             LazyColumn(Modifier.heightIn(max = 340.dp)) {
