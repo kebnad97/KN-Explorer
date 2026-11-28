@@ -111,6 +111,7 @@ class KnWebServer(private val context: Context, port: Int, private val pin: Stri
                     "/api/search" -> search(s)
                     "/api/storage" -> storage()
                     "/api/thumb" -> thumb(s)
+                    "/api/meta" -> meta(s)
                     "/api/copy" -> transfer(s, move = false)
                     "/api/move" -> transfer(s, move = true)
                     "/api/save" -> save(s)
@@ -386,6 +387,29 @@ class KnWebServer(private val context: Context, port: Int, private val pin: Stri
         val arr = JSONArray()
         items.forEach { arr.put(fileJson(File(it.path))) }
         return json(Response.Status.OK, JSONObject().put("items", arr))
+    }
+
+    /** Song tags + duration for the web music player. */
+    private fun meta(s: IHTTPSession): Response {
+        val f = resolve(param(s, "path"))
+        if (!f.isFile) throw HttpError(Response.Status.NOT_FOUND, "not a file")
+        val o = JSONObject()
+        val r = android.media.MediaMetadataRetriever()
+        try {
+            r.setDataSource(f.absolutePath)
+            fun put(k: String, c: Int) { r.extractMetadata(c)?.takeIf { it.isNotBlank() }?.let { o.put(k, it) } }
+            put("title", android.media.MediaMetadataRetriever.METADATA_KEY_TITLE)
+            put("artist", android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST)
+            put("album", android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM)
+            put("year", android.media.MediaMetadataRetriever.METADATA_KEY_YEAR)
+            put("genre", android.media.MediaMetadataRetriever.METADATA_KEY_GENRE)
+            put("duration", android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
+            put("bitrate", android.media.MediaMetadataRetriever.METADATA_KEY_BITRATE)
+        } catch (_: Throwable) {
+        } finally {
+            try { r.release() } catch (_: Throwable) {}
+        }
+        return json(Response.Status.OK, o)
     }
 
     private fun thumb(s: IHTTPSession): Response {
