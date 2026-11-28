@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.Palette
 import android.widget.Toast
 import androidx.compose.foundation.Image
@@ -111,6 +112,10 @@ fun SettingsScreen() {
         Spacer(Modifier.height(20.dp))
         SectionTitle(Icons.Outlined.Description, stringResource(R.string.settings_viewers), Help.VIEWERS)
         ViewerSettings()
+
+        Spacer(Modifier.height(20.dp))
+        SectionTitle(Icons.Outlined.Widgets, stringResource(R.string.settings_widgets), Help.WIDGETS)
+        com.kn.explorer.widget.WidgetsSection()
 
         Spacer(Modifier.height(20.dp))
         SectionTitle(Icons.Outlined.Info, stringResource(R.string.settings_about))

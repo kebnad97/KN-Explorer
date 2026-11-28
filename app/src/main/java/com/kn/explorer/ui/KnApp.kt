@@ -90,6 +90,20 @@ fun KnApp() {
         goTo(Tab.Files.route)
     }
 
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val reqPath by com.kn.explorer.data.UiRequests.openPath.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(reqPath) {
+        reqPath?.let { p ->
+            val f = java.io.File(p)
+            if (f.isDirectory) openFolder(f) else if (f.isFile) com.kn.explorer.util.FileOpener.open(ctx, f)
+            com.kn.explorer.data.UiRequests.openPath.value = null
+        }
+    }
+    val reqRoute by com.kn.explorer.data.UiRequests.openRoute.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(reqRoute) {
+        reqRoute?.let { r -> nav.navigate(r) { launchSingleTop = true }; com.kn.explorer.data.UiRequests.openRoute.value = null }
+    }
+
     Scaffold(
         containerColor = KnColors.Background,
         bottomBar = {

@@ -59,6 +59,13 @@ fun ItemActionsSheet(
             }
             SheetAction(Icons.Outlined.FolderOpen, stringResource(R.string.show_in_folder)) { onShowInFolder() }
             if (!item.isDirectory) SheetAction(Icons.Outlined.Share, stringResource(R.string.action_share)) { onShare() }
+            if (item.isDirectory) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                SheetAction(Icons.Outlined.FolderOpen, stringResource(R.string.pin_to_home)) {
+                    if (!com.kn.explorer.widget.Shortcuts.pinFolder(ctx, item.file)) android.widget.Toast.makeText(ctx, R.string.widget_pin_manual, android.widget.Toast.LENGTH_LONG).show()
+                    onDismiss()
+                }
+            }
             SheetAction(Icons.Outlined.Info, stringResource(R.string.action_properties)) { onInfo() }
             SheetAction(Icons.Outlined.Delete, stringResource(R.string.move_to_bin), KnColors.Danger) { onDelete() }
         }

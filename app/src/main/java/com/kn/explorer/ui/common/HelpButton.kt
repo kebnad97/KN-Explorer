@@ -33,6 +33,7 @@ enum class Help(val title: Int, val what: Int, val example: Int) {
     WEB_IDLE(R.string.help_web_idle_t, R.string.help_web_idle_w, R.string.help_web_idle_e),
     WEB_DEVICES(R.string.help_web_devices_t, R.string.help_web_devices_w, R.string.help_web_devices_e),
     WEB_PLAYER(R.string.help_web_player_t, R.string.help_web_player_w, R.string.help_web_player_e),
+    WIDGETS(R.string.help_widgets_t, R.string.help_widgets_w, R.string.help_widgets_e),
     HOME(R.string.help_home_t, R.string.help_home_w, R.string.help_home_e),
     NET_SERVERS(R.string.help_net_servers_t, R.string.help_net_servers_w, R.string.help_net_servers_e),
     NET_SCAN(R.string.help_net_scan_t, R.string.help_net_scan_w, R.string.help_net_scan_e),

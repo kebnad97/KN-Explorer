@@ -69,6 +69,35 @@
             </intent-filter>
         </activity>
 
+
+        <receiver android:name=".widget.FolderWidget" android:exported="false" android:label="@string/widget_folder_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_folder_info" />
+        </receiver>
+
+        <receiver android:name=".widget.RecentWidget" android:exported="false" android:label="@string/widget_recent_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_recent_info" />
+        </receiver>
+
+        <receiver android:name=".widget.StorageWidget" android:exported="false" android:label="@string/widget_storage_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_storage_info" />
+        </receiver>
+
+        <receiver android:name=".widget.ShortcutsWidget" android:exported="false" android:label="@string/widget_shortcuts_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_shortcuts_info" />
+        </receiver>
+
+        <service android:name=".widget.WidgetService" android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <activity android:name=".widget.WidgetConfigActivity" android:exported="true"
+            android:theme="@style/Theme.KNExplorer">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+
         <activity
             android:name=".ui.viewer.ViewerActivity"
             android:exported="false"

@@ -17,14 +17,27 @@ import com.kn.explorer.ui.theme.KnExplorerTheme
 import com.kn.explorer.util.StoragePermission
 
 class MainActivity : AppCompatActivity() {
+    private fun handleOpen(i: android.content.Intent?) {
+        if (i?.action != com.kn.explorer.widget.Shortcuts.ACTION_OPEN) return
+        i.getStringExtra("path")?.let { com.kn.explorer.data.UiRequests.openPath.value = it }
+        i.getStringExtra("route")?.let { com.kn.explorer.data.UiRequests.openRoute.value = it }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        com.kn.explorer.widget.WidgetRenderer.refreshAll(this)
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        handleOpen(intent)
         com.kn.explorer.data.smb.SmbLink.handle(intent.data)
         com.kn.explorer.data.remote.CloudAuth.handleRedirect(intent.data)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleOpen(intent)
         com.kn.explorer.data.smb.SmbLink.handle(intent?.data)
         com.kn.explorer.data.remote.CloudAuth.handleRedirect(intent?.data)
         enableEdgeToEdge()

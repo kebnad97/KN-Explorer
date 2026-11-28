@@ -10,6 +10,7 @@ class KnApplication : Application(), ImageLoaderFactory {
         super.onCreate()
         com.kn.explorer.data.remote.AppContext.app = this
         com.kn.explorer.util.CrashLog.install(this)
+        com.kn.explorer.widget.Shortcuts.publishDefaults(this)
         com.kn.explorer.data.transfer.TransferQueue.restore()
         com.kn.explorer.data.transfer.SyncStore.load()
         com.kn.explorer.data.transfer.OfflineStore.load()

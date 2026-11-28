@@ -45,6 +45,7 @@ object UserStore {
                 val list = listOf(path) + decode(p[RECENTS]).filter { it != path }
                 p[RECENTS] = encode(list.take(MAX_RECENT))
             }
+            com.kn.explorer.widget.WidgetRenderer.refreshAll(context.applicationContext)
         }
     }
 
