@@ -35,15 +35,14 @@ sealed class UploadSource {
 /** SMB2/3 access (smbj). Sessions are reused per server and re-opened automatically if they drop. */
 object Smb {
 
-    private val client by lazy {
-        SMBClient(
-            SmbConfig.builder()
-                .withTimeout(30, TimeUnit.SECONDS)
-                .withSoTimeout(45, TimeUnit.SECONDS)
-                .withMultiProtocolNegotiate(true)
-                .build()
-        )
-    }
+    private fun newClient() = SMBClient(
+        SmbConfig.builder()
+            .withTimeout(30, TimeUnit.SECONDS)
+            .withSoTimeout(45, TimeUnit.SECONDS)
+            .withMultiProtocolNegotiate(true)
+            .build()
+    )
+    private val client by lazy { newClient() }
     private val sessions = ConcurrentHashMap<String, Session>()
     private val shares = ConcurrentHashMap<String, DiskShare>()
     private const val BUFFER = 256 * 1024
@@ -59,7 +58,14 @@ object Smb {
     @Synchronized
     private fun session(s: SmbServer): Session {
         sessions[s.id]?.takeIf { it.connection.isConnected }?.let { return it }
-        val ses = client.connect(s.host, s.port).authenticate(auth(s))
+        val conn = client.connect(s.host, s.port)
+        val ses = try {
+            conn.authenticate(auth(s))
+        } catch (e: Exception) {
+            // A failed login leaves the pooled connection without credits: drop it so the next try starts clean.
+            runCatching { conn.close(true) }
+            throw e
+        }
         sessions[s.id] = ses
         return ses
     }
@@ -76,7 +82,10 @@ object Smb {
     /** Drops cached connections (after editing or deleting a server). */
     fun forget(serverId: String) {
         shares.keys.filter { it.startsWith("$serverId|") }.forEach { k -> shares.remove(k)?.let { runCatching { it.close() } } }
-        sessions.remove(serverId)?.let { runCatching { it.close() } }
+        sessions.remove(serverId)?.let { ses ->
+            runCatching { ses.close() }
+            if (sessions.values.none { it.connection === ses.connection }) runCatching { ses.connection.close(true) }
+        }
     }
 
     /** Runs [block], and once more on a fresh connection if the old one had died. */
@@ -90,8 +99,33 @@ object Smb {
         }
     }
 
+    /** Tries to log in on a private, throw-away client so a failure never poisons the shared connection pool. */
     suspend fun test(s: SmbServer): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching { forget(s.id); session(s); Unit }
+        val c = newClient()
+        try {
+            runCatching {
+                c.connect(s.host, s.port).use { conn -> conn.authenticate(auth(s)).close() }
+                Unit
+            }
+        } finally {
+            runCatching { c.close() }
+        }
+    }
+
+    enum class Problem { UNREACHABLE, BAD_LOGIN, ACCESS_DENIED, NO_SHARE, ACCOUNT_LOCKED, OTHER }
+
+    /** Turns smbj / socket errors into something a person can act on. */
+    fun problem(t: Throwable): Problem {
+        val all = generateSequence(t) { it.cause }.joinToString(" ") { (it.message ?: "") + " " + it.javaClass.simpleName }
+        return when {
+            "LOGON_FAILURE" in all || "WRONG_PASSWORD" in all || "NO_SUCH_USER" in all -> Problem.BAD_LOGIN
+            "ACCOUNT_LOCKED" in all || "ACCOUNT_DISABLED" in all || "PASSWORD_EXPIRED" in all || "ACCOUNT_RESTRICTION" in all -> Problem.ACCOUNT_LOCKED
+            "ACCESS_DENIED" in all -> Problem.ACCESS_DENIED
+            "BAD_NETWORK_NAME" in all -> Problem.NO_SHARE
+            "failed to connect" in all || "ConnectException" in all || "SocketTimeout" in all ||
+                "NoRouteToHost" in all || "UnknownHost" in all || "timed out" in all -> Problem.UNREACHABLE
+            else -> Problem.OTHER
+        }
     }
 
     /** Disk shares of the server (hidden admin shares like C$ are left out). Null if the server won't say. */

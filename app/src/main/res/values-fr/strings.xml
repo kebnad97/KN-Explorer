@@ -266,6 +266,11 @@
     <string name="smb_test">Tester</string>
     <string name="smb_test_ok">Connecté</string>
     <string name="smb_test_fail">Échec : %1$s</string>
+    <string name="smb_err_login">Nom d\'utilisateur ou mot de passe incorrect. Sur un PC Windows avec un compte Microsoft, essayez le nom d\'utilisateur local (affiché par <i>whoami</i>) avec le mot de passe du compte, pas le code PIN.</string>
+    <string name="smb_err_unreachable">Le PC ne répond pas sur le port 445. Vérifiez qu\'il est sur le même Wi-Fi, que le partage de fichiers est activé et que le pare-feu l\'autorise.</string>
+    <string name="smb_err_denied">Accès refusé. Ce compte n\'a pas le droit d\'utiliser ce partage.</string>
+    <string name="smb_err_noshare">Ce dossier partagé n\'existe pas sur le PC.</string>
+    <string name="smb_err_locked">Le compte est verrouillé, désactivé ou son mot de passe a expiré.</string>
     <string name="smb_save_connect">Enregistrer et ouvrir</string>
     <string name="smb_error">Erreur réseau : %1$s</string>
     <string name="smb_downloading">Téléchargement…</string>

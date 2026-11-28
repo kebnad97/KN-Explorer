@@ -262,6 +262,11 @@
     <string name="smb_test">Test</string>
     <string name="smb_test_ok">Connected</string>
     <string name="smb_test_fail">Failed: %1$s</string>
+    <string name="smb_err_login">Wrong username or password. On a Windows PC with a Microsoft account, try the local user name (shown by <i>whoami</i>) with the account password, not the PIN.</string>
+    <string name="smb_err_unreachable">The PC didn\'t answer on port 445. Check that it\'s on the same Wi-Fi, file sharing is on and the firewall allows it.</string>
+    <string name="smb_err_denied">Access denied. This account isn\'t allowed to use this share.</string>
+    <string name="smb_err_noshare">That shared folder doesn\'t exist on the PC.</string>
+    <string name="smb_err_locked">The account is locked, disabled or its password has expired.</string>
     <string name="smb_save_connect">Save and open</string>
     <string name="smb_error">Network error: %1$s</string>
     <string name="smb_downloading">Downloading…</string>

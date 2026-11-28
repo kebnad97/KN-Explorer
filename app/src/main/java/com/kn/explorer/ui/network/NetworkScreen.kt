@@ -306,8 +306,17 @@ fun ServerDialog(initial: SmbServer?, onDismiss: () -> Unit, onSaved: (SmbServer
                                 // Test with the typed password without saving it
                                 val tmp = s.copy(id = "test-" + s.id, encPassword = pwArg()?.let { com.kn.explorer.data.smb.Keyring.encrypt(it) } ?: s.encPassword)
                                 val r = Smb.test(tmp)
-                                Smb.forget(tmp.id)
-                                result = r.isSuccess to (r.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName } ?: "")
+                                Smb.forget(s.id) // next browse starts with a fresh login
+                                result = r.isSuccess to (r.exceptionOrNull()?.let { e ->
+                                    when (Smb.problem(e)) {
+                                        Smb.Problem.BAD_LOGIN -> context.getString(R.string.smb_err_login)
+                                        Smb.Problem.UNREACHABLE -> context.getString(R.string.smb_err_unreachable)
+                                        Smb.Problem.ACCESS_DENIED -> context.getString(R.string.smb_err_denied)
+                                        Smb.Problem.NO_SHARE -> context.getString(R.string.smb_err_noshare)
+                                        Smb.Problem.ACCOUNT_LOCKED -> context.getString(R.string.smb_err_locked)
+                                        Smb.Problem.OTHER -> e.message ?: e.javaClass.simpleName
+                                    }
+                                } ?: "")
                                 testing = false
                             }
                         },
@@ -318,7 +327,7 @@ fun ServerDialog(initial: SmbServer?, onDismiss: () -> Unit, onSaved: (SmbServer
                             if (ok) stringResource(R.string.smb_test_ok) else stringResource(R.string.smb_test_fail, msg),
                             color = if (ok) KnColors.Green else KnColors.Danger,
                             style = MaterialTheme.typography.bodySmall,
-                            maxLines = 3,
+                            maxLines = 6,
                         )
                     }
                 }
