@@ -9,7 +9,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-private val Context.browserDataStore by preferencesDataStore("browser_prefs")
+internal val Context.browserDataStore by preferencesDataStore("browser_prefs")
 
 class BrowserPrefsRepository(private val context: Context) {
 

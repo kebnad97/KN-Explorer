@@ -91,6 +91,11 @@ fun KnApp() {
     }
 
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    // Open tabs come back after the app was closed, and are saved whenever it goes to the background
+    androidx.compose.runtime.LaunchedEffect(Unit) { TabsViewModel.load(ctx, owner, tabsVm) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+        if (tabsVm.restored) TabsViewModel.save(ctx, owner, tabsVm)
+    }
     val reqPath by com.kn.explorer.data.UiRequests.openPath.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(reqPath) {
         reqPath?.let { p ->
@@ -151,7 +156,7 @@ fun KnApp() {
                 )
             }
             composable(Tab.Files.route) {
-                FilesScreen(owner, tabsVm, onSearch = { folder -> nav.navigate("search?dir=${Uri.encode(folder.absolutePath)}") })
+                FilesScreen(owner, tabsVm, onSearch = { folder -> nav.navigate("search?dir=${Uri.encode(folder.absolutePath)}") }, onSettings = { goTo(Tab.Settings.route) })
             }
             composable(Tab.Apps.route) { AppsScreen(onOpenFolder = openFolder) }
             composable(Tab.Settings.route) { SettingsScreen() }

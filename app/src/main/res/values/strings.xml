@@ -735,4 +735,30 @@
     <string name="undo_renamed">Renamed to “%1$s”</string>
     <string name="undo_done">Undone</string>
     <string name="undo_failed">Couldn’t undo (the files changed)</string>
+    <!-- v0.20.0 tabs and backup -->
+    <string name="tabs_open_title">Open tabs</string>
+    <string name="tabs_close_others">Close other tabs</string>
+    <string name="tabs_fold">Fold to side rail</string>
+    <string name="tabs_expand">Show open tabs</string>
+    <string name="tabs_style">Tab bar style</string>
+    <string name="tabs_style_desc">How open tabs are shown in Files</string>
+    <string name="tabs_style_auto">Auto</string>
+    <string name="tabs_style_drawer">Drawer</string>
+    <string name="tabs_style_rail">Side rail</string>
+    <string name="tabs_panel">Panel %1$d</string>
+    <string name="split_layout">Layout: %1$s</string>
+    <string name="split_close">Close split screen</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_export">Export settings (JSON)</string>
+    <string name="backup_export_desc">Theme, tags, rules, home layout, bookmarks and open tabs</string>
+    <string name="backup_import">Restore from JSON</string>
+    <string name="backup_import_desc">Replaces the settings with the ones in the file</string>
+    <string name="backup_note">The Vault and server passwords are never included.</string>
+    <string name="backup_done">Backup saved</string>
+    <string name="backup_failed">Backup failed</string>
+    <string name="backup_invalid">This is not a KN Explorer backup</string>
+    <string name="restore_title">Settings restored</string>
+    <string name="restore_text">Restart the app to apply everything.</string>
+    <string name="restore_restart">Restart now</string>
+    <string name="restore_later">Later</string>
 </resources>

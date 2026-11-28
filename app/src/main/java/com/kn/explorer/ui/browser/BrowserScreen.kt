@@ -57,6 +57,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VerticalSplit
 import androidx.compose.material3.Checkbox
@@ -110,16 +111,17 @@ import java.io.File
  * [owner] is the activity, so every tab keeps its own BrowserViewModel while the app is open.
  */
 @Composable
-fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (File) -> Unit) {
+fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (File) -> Unit, onSettings: () -> Unit = {}) {
     val context = LocalContext.current
     val tabs by tabsVm.tabs.collectAsStateWithLifecycle()
+    val paneTabs by tabsVm.paneTabs.collectAsStateWithLifecycle()
     val activeTab by tabsVm.active.collectAsStateWithLifecycle()
     val split by tabsVm.split.collectAsStateWithLifecycle()
     val activePane by tabsVm.activePane.collectAsStateWithLifecycle()
     val orient by tabsVm.orient.collectAsStateWithLifecycle()
 
-    val vmA = remember(activeTab) { TabsViewModel.browserVm(owner, TabsViewModel.tabKey(activeTab)) }
-    val vmB = remember { TabsViewModel.browserVm(owner, TabsViewModel.SECOND_PANE_KEY) }
+    val vmA = remember(paneTabs[0]) { TabsViewModel.browserVm(owner, TabsViewModel.tabKey(paneTabs[0])) }
+    val vmB = remember(paneTabs[1]) { TabsViewModel.browserVm(owner, TabsViewModel.tabKey(paneTabs[1])) }
     val vm = if (split && activePane == 1) vmB else vmA
     val otherVm = if (split) (if (activePane == 1) vmA else vmB) else null
 
@@ -144,6 +146,10 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
     var showCompress by remember { mutableStateOf(false) }
     var tagTargets by remember { mutableStateOf<List<File>?>(null) }
     var dropReq by remember { mutableStateOf<DropReq?>(null) }
+    var drawerOpen by remember { mutableStateOf(false) }
+    val tabsStyle by com.kn.explorer.data.HomePrefs.tabsStyle.collectAsStateWithLifecycle()
+    val screenW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val rail = tabsStyle == 2 || (tabsStyle == 0 && screenW >= 600)
     var rootOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     var bulkTargets by remember { mutableStateOf<List<File>?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -152,11 +158,14 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
     LaunchedEffect(wide) {
         if (wide && !tabsVm.autoSplitDone && com.kn.explorer.data.HomePrefs.tabletSplit && !com.kn.explorer.data.HomePrefs.dualChosen) {
             tabsVm.autoSplitDone = true
-            if (!split) tabsVm.autoSplit()
+            if (!split) {
+                val id = tabsVm.autoSplit()
+                if (id >= 0) TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(vmA.dir.value)
+            }
         }
     }
     LaunchedEffect(vmA, vmB) {
-        merge(vmA.events, vmB.events).collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+        (if (vmA === vmB) vmA.events else merge(vmA.events, vmB.events)).collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         vmA.refresh()
@@ -165,8 +174,31 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
     BackHandler(enabled = !atRoot) { vm.up() }
     // Registered last, so it wins: back first leaves selection mode
     BackHandler(enabled = selecting) { vm.clearSelection() }
+    BackHandler(enabled = drawerOpen) { drawerOpen = false }
 
-    Column(Modifier.fillMaxSize()) {
+    val paneHeader: @Composable (BrowserViewModel, Int) -> Unit = { v, i ->
+        PaneBar(
+            tag = "${i + 1}",
+            highlighted = activePane == i,
+            vm = v,
+            onTabs = { drawerOpen = true },
+            onSearch = { onSearch(v.dir.value) },
+        ) {
+            PaneMenu(v, tabsVm, owner, if (v === vmA) vmB else vmA, orient, compact = true, onSort = { showSort = true })
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+    Row(Modifier.fillMaxSize()) {
+        if (rail) {
+            TabRail(
+                owner = owner, tabs = tabs, paneTabs = paneTabs, split = split, activeTab = activeTab,
+                onSelect = { tabsVm.select(it) },
+                onNew = { val here = dir; val id = tabsVm.newTab(); TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(here) },
+                onExpand = { drawerOpen = true },
+            )
+        }
+    Column(Modifier.weight(1f).fillMaxHeight()) {
         // ---------- Top bar ----------
         Column(Modifier.fillMaxWidth().background(KnColors.TopBar).statusBarsPadding()) {
             if (selecting) {
@@ -201,7 +233,7 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                         }
                     } else null,
                 )
-            } else {
+            } else if (!split) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -221,7 +253,11 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                     IconButton(onClick = { onSearch(dir) }) {
                         Icon(Icons.Outlined.Search, stringResource(R.string.search))
                     }
-                    IconButton(onClick = { tabsVm.toggleSplit() }) {
+                    if (!rail) TabsButton(tabs.size) { drawerOpen = true }
+                    IconButton(onClick = {
+                        val id = tabsVm.toggleSplit()
+                        if (id >= 0) TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(vmA.dir.value)
+                    }) {
                         Icon(
                             Icons.Outlined.VerticalSplit,
                             stringResource(R.string.split_screen),
@@ -231,61 +267,9 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                     IconButton(onClick = { showSort = true }) {
                         Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_by))
                     }
-                    Box {
-                        IconButton(onClick = { showMenu = true }) {
-                            Icon(Icons.Outlined.MoreVert, stringResource(R.string.more))
-                        }
-                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }, containerColor = KnColors.SheetHigh) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.new_tab)) },
-                                leadingIcon = { Icon(Icons.Outlined.Add, null) },
-                                onClick = {
-                                    showMenu = false
-                                    val here = dir
-                                    val id = tabsVm.newTab()
-                                    TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(here)
-                                },
-                            )
-                            CheckMenuItem(stringResource(R.string.grid_view), prefs.viewMode == ViewMode.GRID) { vm.toggleViewMode() }
-                            CheckMenuItem(stringResource(R.string.bookmark_folder), dir.absolutePath in bookmarks) {
-                                UserStore.toggleBookmark(context, dir.absolutePath)
-                            }
-                            CheckMenuItem(stringResource(R.string.show_hidden), prefs.showHidden) { vm.setShowHidden(it) }
-                            CheckMenuItem(stringResource(R.string.folders_first), prefs.foldersFirst) { vm.setFoldersFirst(it) }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.refresh)) },
-                                onClick = { showMenu = false; vm.refresh() },
-                            )
-                        }
-                    }
+                    PaneMenu(vm, tabsVm, owner, null, orient, compact = false, onSort = { showSort = true })
                 }
             }
-            if (tabs.size > 1) {
-                TabStrip(
-                    owner = owner,
-                    tabs = tabs,
-                    active = activeTab,
-                    onSelect = { tabsVm.select(it) },
-                    onClose = { tabsVm.close(it) },
-                    onNew = {
-                        val here = dir
-                        val id = tabsVm.newTab()
-                        TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(here)
-                    },
-                )
-            }
-        }
-
-        if (split && otherVm != null) {
-            DualStrip(
-                orient = orient,
-                canSend = selecting,
-                onSwap = { val a = vmA.dir.value; val b = vmB.dir.value; vmA.open(b); vmB.open(a) },
-                onSame = { otherVm.open(vm.dir.value) },
-                onOrient = { tabsVm.cycleOrient() },
-                onCopy = { vm.sendSelectionTo(otherVm.dir.value, move = false) },
-                onMove = { vm.sendSelectionTo(otherVm.dir.value, move = true) },
-            )
         }
 
         // ---------- Panes ----------
@@ -295,13 +279,13 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                     val side = when (orient) { 1 -> true; 2 -> false; else -> maxWidth > maxHeight }
                     if (side) {
                         Row(Modifier.fillMaxSize()) {
-                            Pane(vmA, compact = true, tag = "1", highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, onDrop = { f, t, folder -> dropReq = DropReq(f, t, folder) }, modifier = Modifier.weight(1f).fillMaxHeight())
-                            Pane(vmB, compact = true, tag = "2", highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, onDrop = { f, t, folder -> dropReq = DropReq(f, t, folder) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                            Pane(vmA, compact = true, tag = "1", header = { paneHeader(vmA, 0) }, highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, onDrop = { f, t, folder -> dropReq = DropReq(f, t, folder) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                            Pane(vmB, compact = true, tag = "2", header = { paneHeader(vmB, 1) }, highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, onDrop = { f, t, folder -> dropReq = DropReq(f, t, folder) }, modifier = Modifier.weight(1f).fillMaxHeight())
                         }
                     } else {
                         Column(Modifier.fillMaxSize()) {
-                            Pane(vmA, compact = true, tag = "1", highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, onDrop = { f, t, folder -> dropReq = DropReq(f, t, folder) }, modifier = Modifier.weight(1f).fillMaxWidth())
-                            Pane(vmB, compact = true, tag = "2", highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, onDrop = { f, t, folder -> dropReq = DropReq(f, t, folder) }, modifier = Modifier.weight(1f).fillMaxWidth())
+                            Pane(vmA, compact = true, tag = "1", header = { paneHeader(vmA, 0) }, highlighted = activePane == 0, onActivate = { tabsVm.setActivePane(0) }, onDrop = { f, t, folder -> dropReq = DropReq(f, t, folder) }, modifier = Modifier.weight(1f).fillMaxWidth())
+                            Pane(vmB, compact = true, tag = "2", header = { paneHeader(vmB, 1) }, highlighted = activePane == 1, onActivate = { tabsVm.setActivePane(1) }, onDrop = { f, t, folder -> dropReq = DropReq(f, t, folder) }, modifier = Modifier.weight(1f).fillMaxWidth())
                         }
                     }
                 }
@@ -360,6 +344,28 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                 }
             }
         }
+    }
+    }
+    if (drawerOpen) {
+        TabsDrawer(
+            owner = owner, tabs = tabs, paneTabs = paneTabs, split = split, activeTab = activeTab,
+            onSelect = { tabsVm.select(it); drawerOpen = false },
+            onClose = { tabsVm.close(it) },
+            onNew = {
+                val here = dir
+                val id = tabsVm.newTab()
+                TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(here)
+            },
+            onToggleSplit = {
+                val id = tabsVm.toggleSplit()
+                if (id >= 0) TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(vmA.dir.value)
+            },
+            onCloseOthers = { tabsVm.closeOthers(); drawerOpen = false },
+            onFold = { com.kn.explorer.data.HomePrefs.setTabsStyle(2); drawerOpen = false },
+            onSettings = { drawerOpen = false; onSettings() },
+            onDismiss = { drawerOpen = false },
+        )
+    }
     }
 
     // ---------- Dialogs (for the active pane) ----------
@@ -457,6 +463,7 @@ private fun Pane(
     onActivate: () -> Unit,
     modifier: Modifier,
     tag: String? = null,
+    header: (@Composable () -> Unit)? = null,
     onDrop: (Int, Int, String?) -> Unit = { _, _, _ -> },
 ) {
     val context = LocalContext.current
@@ -527,15 +534,8 @@ private fun Pane(
             }
     ) {
         if (compact) Spacer(Modifier.height(2.dp)) else Spacer(Modifier.height(6.dp))
+        header?.invoke()
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (tag != null) {
-                Text(
-                    tag, style = MaterialTheme.typography.labelMedium,
-                    color = if (highlighted) KnColors.Background else KnColors.Muted,
-                    modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(8.dp))
-                        .background(if (highlighted) KnColors.Turquoise else KnColors.CardHigh).padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-            }
             Box(Modifier.weight(1f)) { Breadcrumbs(vm.breadcrumbs(dir), vm.root, onClick = { vm.open(it) }) }
             TagFilterButton(vm)
         }
@@ -600,63 +600,109 @@ private fun Pane(
     }
 }
 
-/** Shown when more than one tab is open. */
+/** Top bar of one panel in split screen: panel badge, tabs, title, search and its own menu. */
 @Composable
-private fun TabStrip(
-    owner: ViewModelStoreOwner,
-    tabs: List<Int>,
-    active: Int,
-    onSelect: (Int) -> Unit,
-    onClose: (Int) -> Unit,
-    onNew: () -> Unit,
+private fun PaneBar(
+    tag: String,
+    highlighted: Boolean,
+    vm: BrowserViewModel,
+    onTabs: () -> Unit,
+    onSearch: () -> Unit,
+    menu: @Composable () -> Unit,
 ) {
-    LazyRow(
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 8.dp, top = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        items(tabs, key = { it }) { id ->
-            val tabVm = remember(id) { TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)) }
-            val tabDir by tabVm.dir.collectAsStateWithLifecycle()
-            val isActive = id == active
-            val title = if (tabDir.absolutePath == tabVm.root.absolutePath) stringResource(R.string.storage_root) else tabDir.name
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (isActive) KnColors.TurquoiseDim else KnColors.Card)
-                    .border(1.dp, if (isActive) KnColors.TurquoiseBorder else KnColors.Border, RoundedCornerShape(12.dp))
-                    .clickable { onSelect(id) }
-                    .padding(start = 12.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (isActive) KnColors.Turquoise else KnColors.Text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.width(IntrinsicTabWidth).padding(vertical = 8.dp),
-                )
-                Icon(
-                    Icons.Outlined.Close,
-                    stringResource(R.string.close_tab),
-                    tint = KnColors.Muted,
-                    modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).clickable { onClose(id) }.padding(6.dp),
-                )
-            }
-        }
-        item {
-            Icon(
-                Icons.Outlined.Add,
-                stringResource(R.string.new_tab),
-                tint = KnColors.Turquoise,
-                modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onNew).padding(6.dp),
-            )
-        }
+    val dir by vm.dir.collectAsStateWithLifecycle()
+    val atRoot = dir.absolutePath == vm.root.absolutePath
+    Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            tag, style = MaterialTheme.typography.labelMedium,
+            color = if (highlighted) KnColors.Background else KnColors.Muted,
+            modifier = Modifier.padding(start = 4.dp).clip(RoundedCornerShape(8.dp))
+                .background(if (highlighted) KnColors.Turquoise else KnColors.CardHigh).padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+        IconButton(onClick = onTabs, modifier = Modifier.size(36.dp)) { Icon(Icons.Outlined.Menu, stringResource(R.string.tabs_expand)) }
+        Text(
+            if (atRoot) stringResource(R.string.storage_root) else dir.name,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onSearch, modifier = Modifier.size(36.dp)) { Icon(Icons.Outlined.Search, stringResource(R.string.search)) }
+        menu()
     }
 }
 
-private val IntrinsicTabWidth = 96.dp
+/** The ⋮ menu of one panel (or of the single panel when not split). */
+@Composable
+private fun PaneMenu(
+    vm: BrowserViewModel,
+    tabsVm: TabsViewModel,
+    owner: ViewModelStoreOwner,
+    other: BrowserViewModel?,
+    orient: Int,
+    compact: Boolean,
+    onSort: () -> Unit,
+) {
+    val context = LocalContext.current
+    val prefs by vm.prefs.collectAsStateWithLifecycle()
+    val dir by vm.dir.collectAsStateWithLifecycle()
+    val bookmarks by remember { UserStore.bookmarks(context) }.collectAsStateWithLifecycle(emptyList())
+    var show by remember { mutableStateOf(false) }
+    val split = other != null
+    Box {
+        IconButton(onClick = { show = true }, modifier = if (compact) Modifier.size(36.dp) else Modifier) {
+            Icon(Icons.Outlined.MoreVert, stringResource(R.string.more))
+        }
+        DropdownMenu(expanded = show, onDismissRequest = { show = false }, containerColor = KnColors.SheetHigh) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.new_tab)) },
+                leadingIcon = { Icon(Icons.Outlined.Add, null) },
+                onClick = {
+                    show = false
+                    val here = dir
+                    val id = tabsVm.newTab()
+                    TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(here)
+                },
+            )
+            if (other != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.dual_swap)) },
+                    onClick = { show = false; val a = vm.dir.value; val b = other.dir.value; vm.open(b); other.open(a) },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.dual_same)) },
+                    onClick = { show = false; other.open(vm.dir.value) },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(stringResource(R.string.split_layout, stringResource(when (orient) { 1 -> R.string.dual_side; 2 -> R.string.dual_stack; else -> R.string.dual_auto })))
+                    },
+                    onClick = { tabsVm.cycleOrient() },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.sort_by)) },
+                    onClick = { show = false; onSort() },
+                )
+            }
+            CheckMenuItem(stringResource(R.string.grid_view), prefs.viewMode == ViewMode.GRID) { vm.toggleViewMode() }
+            CheckMenuItem(stringResource(R.string.bookmark_folder), dir.absolutePath in bookmarks) {
+                UserStore.toggleBookmark(context, dir.absolutePath)
+            }
+            CheckMenuItem(stringResource(R.string.show_hidden), prefs.showHidden) { vm.setShowHidden(it) }
+            CheckMenuItem(stringResource(R.string.folders_first), prefs.foldersFirst) { vm.setFoldersFirst(it) }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.refresh)) },
+                onClick = { show = false; vm.refresh() },
+            )
+            if (split) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.split_close)) },
+                    leadingIcon = { Icon(Icons.Outlined.VerticalSplit, null) },
+                    onClick = { show = false; tabsVm.toggleSplit() },
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun CheckMenuItem(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {

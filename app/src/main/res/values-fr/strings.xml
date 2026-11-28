@@ -739,4 +739,30 @@
     <string name="undo_renamed">Renommé en « %1$s »</string>
     <string name="undo_done">Annulé</string>
     <string name="undo_failed">Impossible d’annuler (les fichiers ont changé)</string>
+    <!-- v0.20.0 onglets et sauvegarde -->
+    <string name="tabs_open_title">Onglets ouverts</string>
+    <string name="tabs_close_others">Fermer les autres onglets</string>
+    <string name="tabs_fold">Réduire en barre latérale</string>
+    <string name="tabs_expand">Afficher les onglets ouverts</string>
+    <string name="tabs_style">Style de la barre d\'onglets</string>
+    <string name="tabs_style_desc">Comment les onglets ouverts s\'affichent dans Fichiers</string>
+    <string name="tabs_style_auto">Auto</string>
+    <string name="tabs_style_drawer">Tiroir</string>
+    <string name="tabs_style_rail">Barre latérale</string>
+    <string name="tabs_panel">Panneau %1$d</string>
+    <string name="split_layout">Disposition : %1$s</string>
+    <string name="split_close">Fermer l\'écran partagé</string>
+    <string name="backup_title">Sauvegarde</string>
+    <string name="backup_export">Exporter les réglages (JSON)</string>
+    <string name="backup_export_desc">Thème, étiquettes, règles, accueil, favoris et onglets ouverts</string>
+    <string name="backup_import">Restaurer depuis un JSON</string>
+    <string name="backup_import_desc">Remplace les réglages par ceux du fichier</string>
+    <string name="backup_note">Le Coffre et les mots de passe des serveurs ne sont jamais inclus.</string>
+    <string name="backup_done">Sauvegarde enregistrée</string>
+    <string name="backup_failed">Échec de la sauvegarde</string>
+    <string name="backup_invalid">Ce n\'est pas une sauvegarde de KN Explorer</string>
+    <string name="restore_title">Réglages restaurés</string>
+    <string name="restore_text">Redémarrez l\'application pour tout appliquer.</string>
+    <string name="restore_restart">Redémarrer</string>
+    <string name="restore_later">Plus tard</string>
 </resources>

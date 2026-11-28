@@ -45,6 +45,11 @@ object HomePrefs {
     var dualOrient: Int
         get() = p().getInt("dualOrient", 0)
         set(v) { p().edit().putInt("dualOrient", v).apply() }
+    private val _tabsStyle = MutableStateFlow(p().getInt("tabsStyle", 0))
+    /** How open tabs are shown: 0 = automatic, 1 = pull-out drawer, 2 = side rail. */
+    val tabsStyle: StateFlow<Int> = _tabsStyle
+    fun setTabsStyle(v: Int) { _tabsStyle.value = v; p().edit().putInt("tabsStyle", v).apply() }
+
     var dualChosen: Boolean
         get() = p().getBoolean("dualChosen", false)
         set(v) { p().edit().putBoolean("dualChosen", v).apply() }
@@ -53,8 +58,8 @@ object HomePrefs {
         set(v) { p().edit().putBoolean("dualOn", v).apply() }
 
     fun reset() {
-        val ts = tabletSplit; val o = dualOrient; val c = dualChosen; val on = dualOn
-        p().edit().clear().putBoolean("tabletSplit", ts).putInt("dualOrient", o).putBoolean("dualChosen", c).putBoolean("dualOn", on).apply()
+        val ts = tabletSplit; val o = dualOrient; val c = dualChosen; val on = dualOn; val st = _tabsStyle.value
+        p().edit().clear().putBoolean("tabletSplit", ts).putInt("dualOrient", o).putBoolean("dualChosen", c).putBoolean("dualOn", on).putInt("tabsStyle", st).apply()
         _order.value = sections; _hidden.value = emptySet(); _hiddenTiles.value = emptySet()
     }
 }

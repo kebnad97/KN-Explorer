@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-private val Context.userDataStore by preferencesDataStore("user_store")
+internal val Context.userDataStore by preferencesDataStore("user_store")
 
 /** Bookmarked folders and recently opened files. */
 object UserStore {

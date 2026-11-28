@@ -128,6 +128,13 @@ fun SettingsScreen() {
         Spacer(Modifier.height(12.dp))
         com.kn.explorer.ui.tools.TabletSplitSetting()
 
+        Spacer(Modifier.height(12.dp))
+        TabsStyleSetting()
+
+        Spacer(Modifier.height(20.dp))
+        SectionTitle(Icons.Outlined.Info, stringResource(R.string.backup_title))
+        BackupSetting()
+
         Spacer(Modifier.height(20.dp))
         SectionTitle(Icons.Outlined.Info, stringResource(R.string.settings_about))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(KnColors.Card).padding(16.dp)) {
