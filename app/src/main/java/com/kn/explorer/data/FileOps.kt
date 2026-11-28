@@ -88,6 +88,10 @@ object FileOps {
         }
 
     suspend fun move(sources: List<File>, destDir: File, onFraction: (Float) -> Unit): OpResult =
+        moveLogged(sources, destDir, null, onFraction)
+
+    /** Same as [move], and records each (original, new location) pair in [log] so the move can be undone. */
+    suspend fun moveLogged(sources: List<File>, destDir: File, log: MutableList<Pair<File, File>>?, onFraction: (Float) -> Unit): OpResult =
         withContext(Dispatchers.IO) {
             val progress = Progress(sources.sumOf { sizeOf(it) }, onFraction)
             var ok = 0
@@ -101,10 +105,11 @@ object FileOps {
                 if (src.renameTo(target)) {
                     progress.add(size)
                     ok++
+                    log?.add(src to target)
                 } else {
                     // Different volume: copy, then delete the original
                     val copied = runCatching { copyEntry(src, target, progress) }.isSuccess
-                    if (copied && src.deleteRecursively()) ok++ else failed++
+                    if (copied && src.deleteRecursively()) { ok++; log?.add(src to target) } else failed++
                 }
             }
             OpResult(ok, failed)

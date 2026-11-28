@@ -324,6 +324,9 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                 )
             }
 
+            // Undo bar after a delete, move or rename (sits above the action bar / new-folder button)
+            UndoBar(Modifier.align(Alignment.BottomCenter).padding(start = 12.dp, end = 12.dp, bottom = 92.dp))
+
             // Bottom overlay: actions, paste bar or new-folder button
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp)) {
                 when {

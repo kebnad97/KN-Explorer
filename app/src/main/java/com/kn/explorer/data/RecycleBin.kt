@@ -112,6 +112,12 @@ object RecycleBin {
         OpResult(ok, failed)
     }
 
+    /** Restores what was deleted from [paths] at or after [since] (used by Undo). */
+    suspend fun restoreByPaths(paths: Set<String>, since: Long): OpResult {
+        val ids = withContext(Dispatchers.IO) { read().filter { it.originalPath in paths && it.deletedAt >= since }.map { it.id }.toSet() }
+        return if (ids.isEmpty()) OpResult(0, 0) else restore(ids)
+    }
+
     suspend fun deleteForever(ids: Set<String>): OpResult = withContext(Dispatchers.IO) {
         val list = read()
         var ok = 0

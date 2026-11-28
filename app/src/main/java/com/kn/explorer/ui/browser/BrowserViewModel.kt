@@ -12,6 +12,7 @@ import com.kn.explorer.data.Archives
 import com.kn.explorer.data.BrowserPrefsRepository
 import com.kn.explorer.data.Clipboard
 import com.kn.explorer.data.SharedState
+import com.kn.explorer.data.UndoManager
 import com.kn.explorer.data.Tags
 import com.kn.explorer.data.FileOps
 import com.kn.explorer.data.OpResult
@@ -114,9 +115,17 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         val dest = _dir.value
         val files = clip.paths.map { File(it) }
         SharedState.clipboard.value = null
-        runOp(if (clip.cut) R.string.op_moving else R.string.op_copying, files) { onFraction ->
-            if (clip.cut) FileOps.move(files, dest, onFraction) else FileOps.copy(files, dest, onFraction)
+        val moved = mutableListOf<Pair<File, File>>()
+        runOp(if (clip.cut) R.string.op_moving else R.string.op_copying, files, onDone = { offerMoveUndo(moved) }) { onFraction ->
+            if (clip.cut) FileOps.moveLogged(files, dest, moved, onFraction) else FileOps.copy(files, dest, onFraction)
         }
+    }
+
+    /** Shows the Undo bar after a move that actually relocated something. */
+    private fun offerMoveUndo(moved: List<Pair<File, File>>) {
+        if (moved.isEmpty()) return
+        val snapshot = moved.toList()
+        UndoManager.offer(getApplication<Application>().getString(R.string.undo_moved, snapshot.size)) { UndoManager.moveBack(snapshot) }
     }
 
     // ---------- Operations ----------
@@ -131,7 +140,12 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         _events.tryEmit(getApplication<Application>().getString(id, *args))
     }
 
-    private fun runOp(@StringRes label: Int, touched: List<File>, block: suspend ((Float) -> Unit) -> OpResult) {
+    private fun runOp(
+        @StringRes label: Int,
+        touched: List<File>,
+        onDone: (OpResult) -> Unit = {},
+        block: suspend ((Float) -> Unit) -> OpResult,
+    ) {
         if (opJob?.isActive == true) return
         opJob = viewModelScope.launch {
             _op.value = OpProgress(label, 0f)
@@ -141,6 +155,7 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
             FileOps.scan(getApplication<Application>(), touched.map { it.absolutePath } + _dir.value.absolutePath)
             if (result.failed == 0) msg(R.string.op_done, result.ok) else msg(R.string.op_failed, result.failed)
             SharedState.notifyChanged()
+            if (result.ok > 0) onDone(result)
         }
     }
 
@@ -155,8 +170,9 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         val files = selectedFiles()
         if (files.isEmpty()) return
         clearSelection()
-        runOp(if (move) R.string.op_moving else R.string.op_copying, files) { onFraction ->
-            if (move) FileOps.move(files, dest, onFraction) else FileOps.copy(files, dest, onFraction)
+        val moved = mutableListOf<Pair<File, File>>()
+        runOp(if (move) R.string.op_moving else R.string.op_copying, files, onDone = { if (move) offerMoveUndo(moved) }) { onFraction ->
+            if (move) FileOps.moveLogged(files, dest, moved, onFraction) else FileOps.copy(files, dest, onFraction)
         }
     }
 
@@ -177,7 +193,18 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         val files = selectedFiles()
         if (files.isEmpty()) return
         clearSelection()
-        runOp(R.string.op_deleting, files) { onFraction ->
+        val paths = files.map { it.absolutePath }.toSet()
+        val since = System.currentTimeMillis()
+        runOp(
+            R.string.op_deleting, files,
+            onDone = { r ->
+                if (!permanent) UndoManager.offer(getApplication<Application>().getString(R.string.undo_deleted, r.ok)) {
+                    val back = RecycleBin.restoreByPaths(paths, since)
+                    SharedState.notifyChanged()
+                    back.ok > 0 && back.failed == 0
+                }
+            },
+        ) { onFraction ->
             if (permanent) FileOps.deletePermanently(files, onFraction) else RecycleBin.moveToBin(files, onFraction)
         }
     }
@@ -187,8 +214,17 @@ class BrowserViewModel(app: Application) : AndroidViewModel(app) {
         clearSelection()
         viewModelScope.launch {
             if (FileOps.rename(file, newName)) {
-                FileOps.scan(getApplication<Application>(), listOf(file.absolutePath, File(file.parentFile, newName.trim()).absolutePath))
+                val renamed = File(file.parentFile, newName.trim())
+                FileOps.scan(getApplication<Application>(), listOf(file.absolutePath, renamed.absolutePath))
                 SharedState.notifyChanged()
+                UndoManager.offer(getApplication<Application>().getString(R.string.undo_renamed, renamed.name)) {
+                    val back = FileOps.rename(renamed, file.name)
+                    if (back) {
+                        FileOps.scan(getApplication<Application>(), listOf(file.absolutePath, renamed.absolutePath))
+                        SharedState.notifyChanged()
+                    }
+                    back
+                }
             } else msg(R.string.err_name_exists)
         }
     }
