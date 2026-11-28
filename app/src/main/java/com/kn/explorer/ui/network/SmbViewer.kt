@@ -218,7 +218,7 @@ private fun ZoomableNetImage(url: String, onZoomChanged: (Boolean) -> Unit) {
 // ---------------------------------------------------------------- PDF
 
 /** A seekable file handle backed by network reads, so PdfRenderer can fetch only the pages it needs. */
-private class SmbPdfCallback(private val file: com.hierynomus.smbj.share.File, private val total: Long) : ProxyFileDescriptorCallback() {
+private class SmbPdfCallback(private val file: com.kn.explorer.data.remote.RemoteFile, private val total: Long) : ProxyFileDescriptorCallback() {
     override fun onGetSize(): Long = total
 
     override fun onRead(offset: Long, size: Int, data: ByteArray): Int {

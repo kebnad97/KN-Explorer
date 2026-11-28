@@ -12,8 +12,8 @@ android {
         applicationId = "com.kn.explorer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 24
-        versionName = "0.10.0"
+        versionCode = 26
+        versionName = "0.11.1"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -87,6 +87,8 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
     implementation("org.jmdns:jmdns:3.5.9")
     // SMB2/3 (Windows shares, NAS) + share listing
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     implementation("com.hierynomus:smbj:0.13.0")
     implementation("com.rapid7.client:dcerpc:0.12.1")
     // Built-in video / music player (streams from the network share)

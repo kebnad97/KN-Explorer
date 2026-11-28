@@ -1,5 +1,7 @@
 package com.kn.explorer.ui.settings
 
+import com.kn.explorer.ui.common.Help
+import com.kn.explorer.ui.common.HelpButton
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -69,7 +71,7 @@ fun SettingsScreen() {
         Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(16.dp))
 
-        SectionTitle(Icons.Outlined.Translate, stringResource(R.string.settings_language))
+        SectionTitle(Icons.Outlined.Translate, stringResource(R.string.settings_language), Help.SET_LANGUAGE)
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(KnColors.Card)) {
             options.forEach { (tag, label) ->
                 val selected = currentTag.startsWith(tag) && (tag.isNotEmpty() || currentTag.isEmpty())
@@ -96,7 +98,7 @@ fun SettingsScreen() {
         }
 
         Spacer(Modifier.height(20.dp))
-        SectionTitle(Icons.Outlined.Palette, stringResource(R.string.settings_app_icon))
+        SectionTitle(Icons.Outlined.Palette, stringResource(R.string.settings_app_icon), Help.SET_ICON)
         AppIconPicker()
 
         Spacer(Modifier.height(20.dp))
@@ -109,10 +111,11 @@ fun SettingsScreen() {
 }
 
 @Composable
-private fun SectionTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
+private fun SectionTitle(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, help: Help? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)) {
         Icon(icon, null, tint = KnColors.Turquoise, modifier = Modifier.padding(end = 8.dp))
         Text(text, style = MaterialTheme.typography.labelMedium, color = KnColors.Muted)
+        if (help != null) HelpButton(help, dp = 32)
     }
 }
 

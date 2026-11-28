@@ -1,5 +1,7 @@
 package com.kn.explorer.ui.web
 
+import com.kn.explorer.ui.common.Help
+import com.kn.explorer.ui.common.HelpButton
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -127,7 +129,9 @@ fun WebAccessScreen(onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }
-            Text(stringResource(R.string.web_access), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.web_access), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            HelpButton(Help.WEB_PLAYER)
+            HelpButton(Help.WEB_ACCESS)
         }
 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -231,6 +235,7 @@ fun WebAccessScreen(onBack: () -> Unit) {
                 Icon(Icons.Outlined.Timer, null, tint = KnColors.Turquoise, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.web_idle), style = MaterialTheme.typography.titleMedium)
+                HelpButton(Help.WEB_IDLE, dp = 36)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(15, 30, 60, 0).forEach { m ->
@@ -254,7 +259,9 @@ fun WebAccessScreen(onBack: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Computer, null, tint = KnColors.Turquoise, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.web_devices), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.web_devices), style = MaterialTheme.typography.titleMedium)
+                HelpButton(Help.WEB_DEVICES, dp = 36)
+                Spacer(Modifier.weight(1f))
                 if (devices.isNotEmpty()) {
                     TextButton(onClick = { WebAccess.forgetAll(context) }) { Text(stringResource(R.string.web_forget_all), color = KnColors.Danger) }
                 }
@@ -329,6 +336,7 @@ private fun AutoStartCard() {
                 Text(stringResource(R.string.web_auto_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.web_auto_sub), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted)
             }
+            HelpButton(Help.WEB_AUTO, dp = 36)
             Switch(
                 checked = settings.enabled,
                 onCheckedChange = { on ->

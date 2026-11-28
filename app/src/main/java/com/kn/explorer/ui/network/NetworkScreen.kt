@@ -1,5 +1,7 @@
 package com.kn.explorer.ui.network
 
+import com.kn.explorer.ui.common.Help
+import com.kn.explorer.ui.common.HelpButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -24,7 +27,10 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.PowerSettingsNew
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Search
@@ -79,7 +85,7 @@ import com.kn.explorer.web.WebAccess
 import kotlinx.coroutines.launch
 
 @Composable
-fun NetworkScreen(onBack: () -> Unit, onGuide: () -> Unit, onOpen: (serverId: String, share: String?, path: String) -> Unit) {
+fun NetworkScreen(onBack: () -> Unit, onGuide: () -> Unit, onTransfers: () -> Unit, onOpen: (serverId: String, share: String?, path: String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { SmbStore.load(context) }
@@ -120,6 +126,7 @@ fun NetworkScreen(onBack: () -> Unit, onGuide: () -> Unit, onOpen: (serverId: St
         ) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }
             Text(stringResource(R.string.smb_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            HelpButton(Help.NET_SERVERS)
             IconButton(onClick = { editing = null; showEditor = true }) { Icon(Icons.Outlined.Add, stringResource(R.string.smb_add)) }
         }
 
@@ -136,6 +143,23 @@ fun NetworkScreen(onBack: () -> Unit, onGuide: () -> Unit, onOpen: (serverId: St
                     Text(stringResource(R.string.guide_open_sub), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted)
                 }
             }
+            Spacer(Modifier.height(10.dp))
+            // ---- Transfers, sync, offline ----
+            val jobs by com.kn.explorer.data.transfer.TransferQueue.jobs.collectAsStateWithLifecycle()
+            val active = jobs.count { !it.finished }
+            Row(
+                Modifier.fillMaxWidth().knCard(radius = 14.dp).clickable(onClick = onTransfers).padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.SwapVert, null, tint = KnColors.Turquoise)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.transfers_title), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.transfers_sub), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted)
+                }
+                if (active > 0) Text(active.toString(), style = MaterialTheme.typography.titleMedium, color = KnColors.Turquoise)
+                HelpButton(Help.NET_TRANSFERS, dp = 36)
+            }
             Spacer(Modifier.height(16.dp))
             // ---- Saved servers ----
             Text(stringResource(R.string.smb_servers), style = MaterialTheme.typography.titleMedium)
@@ -149,6 +173,12 @@ fun NetworkScreen(onBack: () -> Unit, onGuide: () -> Unit, onOpen: (serverId: St
                     onOpen = { onOpen(s.id, null, "") },
                     onEdit = { editing = s; showEditor = true },
                     onDelete = { SmbStore.remove(context, s.id) },
+                    onWake = if (s.mac.isNotBlank()) ({
+                        scope.launch {
+                            val ok = com.kn.explorer.data.smb.Wol.wake(s.mac, s.host, WebAccess.localIp())
+                            android.widget.Toast.makeText(context, context.getString(if (ok) R.string.wol_sent else R.string.wol_failed), android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }) else null,
                 )
                 Spacer(Modifier.height(8.dp))
             }
@@ -164,7 +194,9 @@ fun NetworkScreen(onBack: () -> Unit, onGuide: () -> Unit, onOpen: (serverId: St
             // ---- Scan ----
             Spacer(Modifier.height(20.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.smb_found), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.smb_found), style = MaterialTheme.typography.titleMedium)
+                HelpButton(Help.NET_SCAN, dp = 36)
+                Spacer(Modifier.weight(1f))
                 TextButton(onClick = { scan() }, enabled = !scanning) {
                     Icon(Icons.Outlined.Search, null, tint = KnColors.Turquoise)
                     Spacer(Modifier.width(6.dp))
@@ -213,20 +245,21 @@ fun NetworkScreen(onBack: () -> Unit, onGuide: () -> Unit, onOpen: (serverId: St
 }
 
 @Composable
-private fun ServerRow(s: SmbServer, onOpen: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun ServerRow(s: SmbServer, onOpen: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, onWake: (() -> Unit)?) {
     var menu by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().knCard(radius = 14.dp).clickable(onClick = onOpen).padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(42.dp).clip(RoundedCornerShape(11.dp)).background(KnColors.Blue.tint()), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Computer, null, tint = KnColors.Blue)
+            Icon(if (s.type == "smb") Icons.Outlined.Computer else Icons.Outlined.Cloud, null, tint = KnColors.Blue)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(s.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                s.host + " · " + when {
+                (if (s.type == "smb") s.host else s.type) + " · " + when {
+                    s.isCloud -> stringResource(if (com.kn.explorer.data.remote.CloudAuth.isSignedIn(s.id)) R.string.cloud_signed_in else R.string.cloud_not_signed)
                     s.guest -> stringResource(R.string.smb_guest)
                     s.user.isBlank() -> stringResource(R.string.smb_anonymous)
                     else -> s.user
@@ -237,6 +270,7 @@ private fun ServerRow(s: SmbServer, onOpen: () -> Unit, onEdit: () -> Unit, onDe
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, null, tint = KnColors.Muted) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = KnColors.CardHigh) {
+                if (onWake != null) DropdownMenuItem(text = { Text(stringResource(R.string.wol_wake)) }, leadingIcon = { Icon(Icons.Outlined.PowerSettingsNew, null) }, onClick = { menu = false; onWake() })
                 DropdownMenuItem(text = { Text(stringResource(R.string.smb_edit)) }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, onClick = { menu = false; onEdit() })
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.action_delete), color = KnColors.Danger) },
@@ -264,14 +298,17 @@ private fun PinnedRow(b: SmbBookmark, servers: List<SmbServer>, onClick: () -> U
     }
 }
 
-/** Add or edit a server, with a "Test" button. */
+/** Add or edit a server (Windows/NAS, WebDAV or a cloud drive), with a "Test" button. */
 @Composable
 fun ServerDialog(initial: SmbServer?, onDismiss: () -> Unit, onSaved: (SmbServer) -> Unit, initialPassword: String = "") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val isEdit = initial != null && SmbStore.server(initial.id) != null
+    var type by remember { mutableStateOf(initial?.type ?: "smb") }
     var label by remember { mutableStateOf(initial?.label ?: "") }
     var host by remember { mutableStateOf(initial?.host ?: "") }
+    var url by remember { mutableStateOf(initial?.url ?: "") }
+    var mac by remember { mutableStateOf(initial?.mac ?: "") }
     var user by remember { mutableStateOf(initial?.user ?: "") }
     var password by remember { mutableStateOf(initialPassword) }
     var domain by remember { mutableStateOf(initial?.domain ?: "") }
@@ -280,87 +317,190 @@ fun ServerDialog(initial: SmbServer?, onDismiss: () -> Unit, onSaved: (SmbServer
     var testing by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     val colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = KnColors.Turquoise, cursorColor = KnColors.Turquoise, focusedLabelColor = KnColors.Turquoise)
+    val cloud = type == "dropbox" || type == "onedrive" || type == "gdrive"
+    val signedVersion by com.kn.explorer.data.remote.CloudAuth.version.collectAsStateWithLifecycle()
+    val authMsg by com.kn.explorer.data.remote.CloudAuth.message.collectAsStateWithLifecycle()
+    val id = remember { initial?.id ?: java.util.UUID.randomUUID().toString() }
+    val signedIn = remember(signedVersion) { com.kn.explorer.data.remote.CloudAuth.isSignedIn(id) }
 
-    fun build() = (initial ?: SmbServer(label = "", host = "")).copy(
-        label = label.trim(), host = host.trim().removePrefix("\\\\").removePrefix("smb://").trimEnd('/'),
-        user = if (guest) "" else user.trim(), domain = domain.trim(), guest = guest,
-    )
+    fun build(): SmbServer {
+        val base = initial ?: SmbServer(id = id, label = "", host = "")
+        return when {
+            cloud -> base.copy(id = id, type = type, label = label.trim(), host = type, user = user.trim(), domain = "", guest = false, url = "", mac = "")
+            type == "webdav" -> base.copy(id = id, type = type, label = label.trim(), url = url.trim(), host = runCatching { java.net.URI(url.trim()).host ?: url.trim() }.getOrDefault(url.trim()), user = user.trim(), domain = "", guest = false, mac = "")
+            else -> base.copy(
+                id = id, type = "smb", label = label.trim(), host = host.trim().removePrefix("\\\\").removePrefix("smb://").trimEnd('/'),
+                user = if (guest) "" else user.trim(), domain = domain.trim(), guest = guest, url = "",
+                mac = com.kn.explorer.data.smb.Wol.normalize(mac) ?: "",
+            )
+        }
+    }
     // Blank password while editing = keep the saved one
-    fun pwArg(): String? = if (guest) "" else if (isEdit && password.isEmpty()) null else password
+    fun pwArg(): String? = if (guest && type == "smb") "" else if (isEdit && password.isEmpty()) null else password
+    val canSave = when {
+        cloud -> user.isNotBlank()
+        type == "webdav" -> url.isNotBlank()
+        else -> host.isNotBlank()
+    }
+
+    @Composable
+    fun TypeChip(key: String, text: String) {
+        val on = type == key
+        Box(
+            Modifier.padding(end = 6.dp).clip(RoundedCornerShape(10.dp))
+                .background(if (on) KnColors.Turquoise else KnColors.CardHigh)
+                .clickable { type = key; result = null }.padding(horizontal = 12.dp, vertical = 7.dp),
+        ) { Text(text, style = MaterialTheme.typography.labelMedium, color = if (on) KnColors.Background else KnColors.Text) }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = KnColors.Card,
-        title = { Text(stringResource(if (isEdit) R.string.smb_edit else R.string.smb_add_server)) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(if (isEdit) R.string.smb_edit else R.string.smb_add_server), modifier = Modifier.weight(1f))
+                if (!cloud) HelpButton(Help.NET_PASSWORD, dp = 36)
+            }
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(host, { host = it; result = null }, label = { Text(stringResource(R.string.smb_host)) }, placeholder = { Text("192.168.1.10") }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(label, { label = it }, label = { Text(stringResource(R.string.smb_label)) }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { guest = !guest; result = null }, verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(guest, { guest = it; result = null }, colors = CheckboxDefaults.colors(checkedColor = KnColors.Turquoise, checkmarkColor = KnColors.Background))
-                    Text(stringResource(R.string.smb_guest_login), style = MaterialTheme.typography.bodyMedium)
+                if (!isEdit) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
+                        TypeChip("smb", stringResource(R.string.type_smb))
+                        TypeChip("webdav", "WebDAV")
+                        TypeChip("dropbox", "Dropbox")
+                        TypeChip("onedrive", "OneDrive")
+                        TypeChip("gdrive", "Google Drive")
+                    }
                 }
-                if (!guest) {
-                    OutlinedTextField(user, { user = it; result = null }, label = { Text(stringResource(R.string.smb_user)) }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(
-                        password, { password = it; result = null },
-                        label = { Text(stringResource(R.string.archive_password_title)) },
-                        placeholder = { if (isEdit) Text(stringResource(R.string.smb_keep_password)) },
-                        singleLine = true,
-                        visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        trailingIcon = {
-                            IconButton(onClick = { showPw = !showPw }) {
-                                Icon(if (showPw) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, null, tint = KnColors.Muted)
-                            }
-                        },
-                        colors = colors, modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(domain, { domain = it }, label = { Text(stringResource(R.string.smb_domain)) }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
-                    Text(stringResource(R.string.smb_account_hint), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted, modifier = Modifier.padding(top = 6.dp))
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TextButton(
-                        enabled = host.isNotBlank() && !testing,
-                        onClick = {
-                            testing = true
-                            result = null
-                            val s = build()
-                            scope.launch {
-                                // Test with the typed password without saving it
-                                val tmp = s.copy(id = "test-" + s.id, encPassword = pwArg()?.let { com.kn.explorer.data.smb.Keyring.encrypt(it) } ?: s.encPassword)
-                                val r = Smb.test(tmp)
-                                Smb.forget(s.id) // next browse starts with a fresh login
-                                result = r.isSuccess to (r.exceptionOrNull()?.let { e ->
-                                    when (Smb.problem(e)) {
-                                        Smb.Problem.BAD_LOGIN -> context.getString(R.string.smb_err_login)
-                                        Smb.Problem.UNREACHABLE -> context.getString(R.string.smb_err_unreachable)
-                                        Smb.Problem.ACCESS_DENIED -> context.getString(R.string.smb_err_denied)
-                                        Smb.Problem.NO_SHARE -> context.getString(R.string.smb_err_noshare)
-                                        Smb.Problem.ACCOUNT_LOCKED -> context.getString(R.string.smb_err_locked)
-                                        Smb.Problem.OTHER -> e.message ?: e.javaClass.simpleName
-                                    }
-                                } ?: "")
-                                testing = false
-                            }
-                        },
-                    ) { Text(stringResource(R.string.smb_test), color = KnColors.Turquoise) }
-                    if (testing) CircularProgressIndicator(color = KnColors.Turquoise, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    result?.let { (ok, msg) ->
-                        Text(
-                            if (ok) stringResource(R.string.smb_test_ok) else stringResource(R.string.smb_test_fail, msg),
-                            color = if (ok) KnColors.Green else KnColors.Danger,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 6,
+                when {
+                    cloud -> {
+                        OutlinedTextField(label, { label = it }, label = { Text(stringResource(R.string.smb_label)) }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(user, { user = it; result = null }, label = { Text(stringResource(R.string.cloud_client_id)) }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
+                        if (type == "gdrive") {
+                            OutlinedTextField(
+                                password, { password = it }, label = { Text(stringResource(R.string.cloud_client_secret)) },
+                                placeholder = { if (isEdit) Text(stringResource(R.string.smb_keep_password)) }, singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(), colors = colors, modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                stringResource(when (type) { "dropbox" -> R.string.cloud_help_dropbox; "onedrive" -> R.string.cloud_help_onedrive; else -> R.string.cloud_help_gdrive }),
+                                style = MaterialTheme.typography.bodySmall, color = KnColors.Muted, modifier = Modifier.weight(1f),
+                            )
+                            HelpButton(Help.NET_CLOUD, dp = 32)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                enabled = canSave,
+                                onClick = {
+                                    val s = build()
+                                    SmbStore.upsert(context, s, pwArg())
+                                    com.kn.explorer.data.remote.CloudAuth.begin(context, SmbStore.server(s.id) ?: s)
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = KnColors.CardHigh, contentColor = KnColors.Turquoise),
+                            ) { Text(stringResource(R.string.cloud_sign_in)) }
+                            if (signedIn) Text(stringResource(R.string.cloud_signed_in), color = KnColors.Green, style = MaterialTheme.typography.bodySmall)
+                        }
+                        authMsg?.takeIf { it != "OK" }?.let { Text(it, color = KnColors.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
+                    }
+                    type == "webdav" -> {
+                        OutlinedTextField(url, { url = it; result = null }, label = { Text("URL") }, placeholder = { Text("https://cloud.example.com/remote.php/dav/files/me") }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(label, { label = it }, label = { Text(stringResource(R.string.smb_label)) }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(user, { user = it; result = null }, label = { Text(stringResource(R.string.smb_user)) }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(
+                            password, { password = it; result = null }, label = { Text(stringResource(R.string.archive_password_title)) },
+                            placeholder = { if (isEdit) Text(stringResource(R.string.smb_keep_password)) }, singleLine = true,
+                            visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            trailingIcon = { IconButton(onClick = { showPw = !showPw }) { Icon(if (showPw) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, null, tint = KnColors.Muted) } },
+                            colors = colors, modifier = Modifier.fillMaxWidth(),
                         )
+                        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.webdav_hint), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted, modifier = Modifier.weight(1f))
+                            HelpButton(Help.NET_WEBDAV, dp = 32)
+                        }
+                    }
+                    else -> {
+                        OutlinedTextField(host, { host = it; result = null }, label = { Text(stringResource(R.string.smb_host)) }, placeholder = { Text("192.168.1.10") }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(label, { label = it }, label = { Text(stringResource(R.string.smb_label)) }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { guest = !guest; result = null }, verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(guest, { guest = it; result = null }, colors = CheckboxDefaults.colors(checkedColor = KnColors.Turquoise, checkmarkColor = KnColors.Background))
+                            Text(stringResource(R.string.smb_guest_login), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        if (!guest) {
+                            OutlinedTextField(user, { user = it; result = null }, label = { Text(stringResource(R.string.smb_user)) }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(
+                                password, { password = it; result = null },
+                                label = { Text(stringResource(R.string.archive_password_title)) },
+                                placeholder = { if (isEdit) Text(stringResource(R.string.smb_keep_password)) },
+                                singleLine = true,
+                                visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                trailingIcon = {
+                                    IconButton(onClick = { showPw = !showPw }) {
+                                        Icon(if (showPw) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, null, tint = KnColors.Muted)
+                                    }
+                                },
+                                colors = colors, modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(domain, { domain = it }, label = { Text(stringResource(R.string.smb_domain)) }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
+                            Text(stringResource(R.string.smb_account_hint), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted, modifier = Modifier.padding(top = 6.dp))
+                        }
+                        OutlinedTextField(mac, { mac = it }, label = { Text(stringResource(R.string.wol_mac)) }, placeholder = { Text("AA:BB:CC:DD:EE:FF") }, singleLine = true, colors = colors, modifier = Modifier.fillMaxWidth())
+                        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.wol_hint), style = MaterialTheme.typography.bodySmall, color = KnColors.Muted, modifier = Modifier.weight(1f))
+                            HelpButton(Help.NET_WOL, dp = 32)
+                        }
+                    }
+                }
+                if (!cloud) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TextButton(
+                            enabled = canSave && !testing,
+                            onClick = {
+                                testing = true
+                                result = null
+                                val s = build()
+                                scope.launch {
+                                    // Test with the typed password without saving it
+                                    val tmp = s.copy(id = "test-" + s.id, encPassword = pwArg()?.let { com.kn.explorer.data.smb.Keyring.encrypt(it) } ?: s.encPassword)
+                                    val r = Smb.test(tmp)
+                                    Smb.forget(tmp.id)
+                                    Smb.forget(s.id) // next browse starts with a fresh login
+                                    result = r.isSuccess to (r.exceptionOrNull()?.let { e ->
+                                        if (s.type != "smb") (e.message ?: e.javaClass.simpleName) else when (Smb.problem(e)) {
+                                            Smb.Problem.BAD_LOGIN -> context.getString(R.string.smb_err_login)
+                                            Smb.Problem.UNREACHABLE -> context.getString(R.string.smb_err_unreachable)
+                                            Smb.Problem.ACCESS_DENIED -> context.getString(R.string.smb_err_denied)
+                                            Smb.Problem.NO_SHARE -> context.getString(R.string.smb_err_noshare)
+                                            Smb.Problem.ACCOUNT_LOCKED -> context.getString(R.string.smb_err_locked)
+                                            Smb.Problem.OTHER -> e.message ?: e.javaClass.simpleName
+                                        }
+                                    } ?: "")
+                                    testing = false
+                                }
+                            },
+                        ) { Text(stringResource(R.string.smb_test), color = KnColors.Turquoise) }
+                        if (testing) CircularProgressIndicator(color = KnColors.Turquoise, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        result?.let { (ok, msg) ->
+                            Text(
+                                if (ok) stringResource(R.string.smb_test_ok) else stringResource(R.string.smb_test_fail, msg),
+                                color = if (ok) KnColors.Green else KnColors.Danger,
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 6,
+                            )
+                        }
                     }
                 }
             }
         },
         confirmButton = {
             Button(
-                enabled = host.isNotBlank(),
+                enabled = canSave,
                 onClick = {
                     val s = build()
                     SmbStore.upsert(context, s, pwArg())

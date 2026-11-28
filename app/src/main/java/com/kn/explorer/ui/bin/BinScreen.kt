@@ -1,5 +1,7 @@
 package com.kn.explorer.ui.bin
 
+import com.kn.explorer.ui.common.Help
+import com.kn.explorer.ui.common.HelpButton
 import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +72,7 @@ fun BinScreen(onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }
             Text(stringResource(R.string.cat_bin), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            HelpButton(Help.BIN)
             if (!entries.isNullOrEmpty()) {
                 TextButton(onClick = { confirmEmpty = true }) {
                     Icon(Icons.Outlined.DeleteSweep, null, tint = KnColors.Danger)

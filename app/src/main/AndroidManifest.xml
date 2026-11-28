@@ -60,6 +60,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="knexplorer" android:host="smb" />
             </intent-filter>
+            <!-- OAuth sign-in for Dropbox / OneDrive -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="knexplorer" android:host="oauth" />
+            </intent-filter>
         </activity>
 
         <!-- One launcher entry per app icon. Only the chosen one is enabled (default: Icon2). -->
@@ -181,6 +188,16 @@
             android:name=".web.WebAccessService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <service
+            android:name=".data.transfer.TransferService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <!-- WorkManager runs scheduled folder syncs as a foreground service while they copy -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

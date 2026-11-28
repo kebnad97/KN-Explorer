@@ -140,11 +140,13 @@ fun KnApp() {
             composable(Tab.Settings.route) { SettingsScreen() }
             composable("bin") { BinScreen(onBack = { nav.popBackStack() }) }
             composable("webaccess") { WebAccessScreen(onBack = { nav.popBackStack() }) }
+            composable("transfers") { com.kn.explorer.ui.network.TransfersScreen(onBack = { nav.popBackStack() }) }
             composable("smbguide") { SmbGuideScreen(onBack = { nav.popBackStack() }) }
             composable("network") {
                 NetworkScreen(
                     onBack = { nav.popBackStack() },
                     onGuide = { nav.navigate("smbguide") },
+                    onTransfers = { nav.navigate("transfers") },
                     onOpen = { id, share, path -> nav.navigate(smbRoute(id, share, path)) },
                 )
             }

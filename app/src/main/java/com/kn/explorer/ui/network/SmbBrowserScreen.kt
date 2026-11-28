@@ -1,5 +1,7 @@
 package com.kn.explorer.ui.network
 
+import com.kn.explorer.ui.common.Help
+import com.kn.explorer.ui.common.HelpButton
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
@@ -29,6 +31,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.OfflinePin
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
@@ -78,6 +85,10 @@ import com.kn.explorer.data.smb.SmbEntry
 import com.kn.explorer.data.smb.SmbStore
 import com.kn.explorer.data.smb.SmbStreamServer
 import com.kn.explorer.data.smb.UploadSource
+import com.kn.explorer.data.transfer.OfflineStore
+import com.kn.explorer.data.transfer.RemoteClip
+import com.kn.explorer.data.transfer.TransferJob
+import com.kn.explorer.data.transfer.TransferQueue
 import com.kn.explorer.ui.browser.DeleteDialog
 import com.kn.explorer.ui.browser.FileRow
 import com.kn.explorer.ui.browser.NameDialog
@@ -113,6 +124,9 @@ fun SmbBrowserScreen(
     val bookmarks by SmbStore.bookmarks.collectAsStateWithLifecycle()
     val server = servers.firstOrNull { it.id == serverId }
     val clipboard by SharedState.clipboard.collectAsStateWithLifecycle()
+    val remoteClip by RemoteClip.clip.collectAsStateWithLifecycle()
+    val offlineItems by OfflineStore.items.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { OfflineStore.load() }
 
     var share by rememberSaveable { mutableStateOf(startShare) }
     var path by rememberSaveable { mutableStateOf(startPath) }
@@ -137,6 +151,7 @@ fun SmbBrowserScreen(
         val s = server ?: return@LaunchedEffect
         error = null
         selected = emptySet()
+        if (share == null && s.type != "smb") { share = Smb.ROOT_SHARE; return@LaunchedEffect }
         try {
             if (share == null) {
                 entries = null
@@ -161,14 +176,17 @@ fun SmbBrowserScreen(
         } catch (e: Throwable) {
             // Throwable on purpose: a broken network folder must show an error, never close the app
             com.kn.explorer.util.CrashLog.note("SMB list ${share}/${path}", e)
-            error = e.message ?: e.javaClass.simpleName
+            val local = share?.let { OfflineStore.listLocal(s.id, it, path) }
+            if (local != null) {
+                entries = local.sortedWith(compareByDescending<SmbEntry> { it.isDirectory }.then { a, b -> NaturalOrder.compare(a.name, b.name) })
+            } else error = e.message ?: e.javaClass.simpleName
         }
     }
 
     fun up() {
         when {
             path.isNotEmpty() -> path = path.substringBeforeLast('/', "")
-            share != null && startShare == null -> share = null
+            share != null && startShare == null && server?.type == "smb" -> share = null
             else -> onBack()
         }
     }
@@ -229,6 +247,7 @@ fun SmbBrowserScreen(
         val s = server ?: return
         val sh = share ?: return
         val mime = FileOpener.mimeOf(File(e.name))
+        OfflineStore.localCopy(s.id, sh, e.path)?.let { FileOpener.open(context, it); return }
         val kind = FileTypes.kindOf(FileItem(e.path, e.name, false, e.size, e.mtime, 0, false))
         if (kind == FileKind.VIDEO || kind == FileKind.AUDIO) {
             try {
@@ -320,6 +339,7 @@ fun SmbBrowserScreen(
                         style = MaterialTheme.typography.bodySmall, color = KnColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
+                if (share != null) HelpButton(Help.BROWSER)
                 if (share != null) {
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, null) }
@@ -392,9 +412,25 @@ fun SmbBrowserScreen(
                     val chosen = entries?.filter { it.path in selected } ?: emptyList()
                     when {
                         selecting -> Row(
-                            Modifier.fillMaxWidth().knCard(radius = 20.dp, color = KnColors.CardHigh).padding(vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            Modifier.fillMaxWidth().knCard(radius = 20.dp, color = KnColors.CardHigh).horizontalScroll(rememberScrollState()).padding(vertical = 8.dp, horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
+                            SmbBarButton(Icons.Outlined.ContentCopy, stringResource(R.string.action_copy), KnColors.Text) {
+                                RemoteClip.clip.value = RemoteClip.Clip(server?.id, share!!, chosen, false); selected = emptySet()
+                            }
+                            SmbBarButton(Icons.Outlined.ContentCut, stringResource(R.string.action_cut), KnColors.Text) {
+                                RemoteClip.clip.value = RemoteClip.Clip(server?.id, share!!, chosen, true); selected = emptySet()
+                            }
+                            val allPinned = server != null && chosen.isNotEmpty() && chosen.all { c -> OfflineStore.isPinned(server.id, share!!, c.path) }
+                            SmbBarButton(Icons.Outlined.OfflinePin, stringResource(if (allPinned) R.string.offline_remove else R.string.offline_make), KnColors.Turquoise) {
+                                val sv = server
+                                if (sv != null) {
+                                    if (allPinned) offlineItems.filter { o -> o.serverId == sv.id && o.share == share && chosen.any { c -> c.path == o.path } }.forEach { o -> OfflineStore.unpin(o) }
+                                    else OfflineStore.pin(sv.id, share!!, chosen, context.getString(R.string.offline_update_title))
+                                    Toast.makeText(context, context.getString(if (allPinned) R.string.offline_removed else R.string.offline_started), Toast.LENGTH_SHORT).show()
+                                }
+                                selected = emptySet()
+                            }
                             SmbBarButton(
                                 Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.open_with), KnColors.Text,
                                 enabled = chosen.size == 1 && !chosen[0].isDirectory,
@@ -405,6 +441,26 @@ fun SmbBrowserScreen(
                             }
                             SmbBarButton(Icons.Outlined.Delete, stringResource(R.string.action_delete), KnColors.Danger) { showDelete = true }
                         }
+                        remoteClip != null -> PasteBar(
+                            count = remoteClip!!.items.size,
+                            cut = remoteClip!!.move,
+                            onPaste = {
+                                val c = remoteClip!!
+                                val sv = server
+                                if (sv != null) {
+                                    TransferQueue.enqueue(
+                                        TransferJob(
+                                            title = context.getString(if (c.move) R.string.job_move else R.string.job_copy, c.items.size),
+                                            srcServer = c.serverId, srcShare = c.share, items = c.items,
+                                            dstServer = sv.id, dstShare = share!!, dstDir = path, move = c.move,
+                                        )
+                                    )
+                                    Toast.makeText(context, context.getString(R.string.queued_toast), Toast.LENGTH_SHORT).show()
+                                }
+                                RemoteClip.clip.value = null
+                            },
+                            onCancel = { RemoteClip.clip.value = null },
+                        )
                         clipboard != null -> PasteBar(
                             count = clipboard!!.paths.size,
                             cut = false,

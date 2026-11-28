@@ -20,11 +20,13 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         com.kn.explorer.data.smb.SmbLink.handle(intent.data)
+        com.kn.explorer.data.remote.CloudAuth.handleRedirect(intent.data)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.kn.explorer.data.smb.SmbLink.handle(intent?.data)
+        com.kn.explorer.data.remote.CloudAuth.handleRedirect(intent?.data)
         enableEdgeToEdge()
         setContent {
             KnExplorerTheme {
