@@ -238,7 +238,7 @@ fun TextEditor(file: File, onClose: () -> Unit) {
                         BasicTextField(
                             value = value, onValueChange = { change(it) }, readOnly = readOnly,
                             textStyle = style, cursorBrush = SolidColor(KnColors.Turquoise), visualTransformation = transform,
-                            softWrap = wrap, onTextLayout = { layout = it },
+                            onTextLayout = { layout = it },
                             modifier = m.padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 120.dp),
                         )
                     }
