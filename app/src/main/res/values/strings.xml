@@ -329,7 +329,7 @@
     <string name="guide_app_b">1. Open Network shares and tap + (or Scan to find your PC).
 2. Server: the PC’s IPv4 address (ipconfig shows it, KN Share Setup too).
 3. Username: knshare. Password: the one you set. Leave Domain empty.
-4. Tap Test. When it says Connected, tap Save and open.</string>
+4. Tap Test. When it says Connected, tap Save and open.\n\nVideos, music, photos and PDFs open straight from the PC without being saved on the phone. Other files are downloaded to a temporary copy first.</string>
     <string name="guide_crash_t">Last error report</string>
     <string name="guide_crash_b">If the app closed by itself, the reason is saved here. Tap Copy and send it to me.</string>
     <string name="guide_crash_clear">Clear</string>

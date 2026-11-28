@@ -103,6 +103,7 @@ fun SmbBrowserScreen(
     filesDir: () -> File,
     onBack: () -> Unit,
     onOpenFolder: (File) -> Unit,
+    onView: (route: String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -222,7 +223,7 @@ fun SmbBrowserScreen(
         if (uris.isNotEmpty()) upload(uris.map { UploadSource.Picked(it) })
     }
 
-    /** Videos and music play straight from the share; everything else is downloaded to the cache first. */
+    /** Videos, music, photos and PDFs open straight from the share; everything else is downloaded to the cache first. */
     fun openEntry(e: SmbEntry) {
         val s = server ?: return
         val sh = share ?: return
@@ -239,6 +240,23 @@ fun SmbBrowserScreen(
             } catch (x: Exception) {
                 // no player that accepts a stream: fall back to download
             }
+        }
+        // Photos and PDFs open in the built-in viewers and are streamed, not downloaded
+        if (kind == FileKind.IMAGE) {
+            val images = entries.orEmpty().filter {
+                !it.isDirectory && FileTypes.kindOf(FileItem(it.path, it.name, false, it.size, it.mtime, 0, false)) == FileKind.IMAGE
+            }
+            val at = images.indexOfFirst { it.path == e.path }
+            if (at >= 0) {
+                com.kn.explorer.ui.network.SmbViewerState.apply { this.server = s; this.share = sh; this.images = images; index = at }
+                onView("smbimage")
+                return
+            }
+        }
+        if (kind == FileKind.PDF) {
+            com.kn.explorer.ui.network.SmbViewerState.apply { this.server = s; this.share = sh; pdf = e }
+            onView("smbpdf")
+            return
         }
         val cache = File(context.cacheDir, "smb").apply { deleteRecursively(); mkdirs() }
         runOp(R.string.smb_opening) { onF ->

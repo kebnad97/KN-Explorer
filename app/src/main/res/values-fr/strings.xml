@@ -333,7 +333,7 @@
     <string name="guide_app_b">1. Ouvrez Partages réseau et touchez + (ou Scanner pour trouver votre PC).
 2. Serveur : l’adresse IPv4 du PC (ipconfig l’affiche, KN Share Setup aussi).
 3. Utilisateur : knshare. Mot de passe : celui que vous avez défini. Laissez Domaine vide.
-4. Touchez Tester. Quand « Connecté » s’affiche, touchez Enregistrer et ouvrir.</string>
+4. Touchez Tester. Quand « Connecté » s’affiche, touchez Enregistrer et ouvrir.\n\nLes vidéos, la musique, les photos et les PDF s’ouvrent directement depuis le PC sans être enregistrés sur le téléphone. Les autres fichiers sont d’abord téléchargés dans une copie temporaire.</string>
     <string name="guide_crash_t">Dernier rapport d’erreur</string>
     <string name="guide_crash_b">Si l’application s’est fermée toute seule, la cause est enregistrée ici. Touchez Copier et envoyez-la moi.</string>
     <string name="guide_crash_clear">Effacer</string>

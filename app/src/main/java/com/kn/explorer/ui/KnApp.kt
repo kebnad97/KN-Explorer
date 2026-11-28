@@ -163,8 +163,11 @@ fun KnApp() {
                     filesDir = { TabsViewModel.browserVm(owner, TabsViewModel.tabKey(tabsVm.active.value)).dir.value },
                     onBack = { nav.popBackStack() },
                     onOpenFolder = openFolder,
+                    onView = { route -> nav.navigate(route) },
                 )
             }
+            composable("smbimage") { com.kn.explorer.ui.network.SmbImageViewer(onBack = { nav.popBackStack() }) }
+            composable("smbpdf") { com.kn.explorer.ui.network.SmbPdfViewer(onBack = { nav.popBackStack() }) }
             composable(
                 "archive?path={path}",
                 arguments = listOf(navArgument("path") { type = NavType.StringType; nullable = true; defaultValue = null }),
