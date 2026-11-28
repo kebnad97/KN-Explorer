@@ -22,6 +22,8 @@
 -dontwarn net.engio.mbassy.**
 -dontwarn org.ietf.jgss.**
 -dontwarn javax.el.**
+-dontwarn java.rmi.**
+-dontwarn com.rapid7.**
 
 # Network layer (OkHttp / Okio / NanoHTTPD / WorkManager)
 -dontwarn okhttp3.**
