@@ -40,7 +40,17 @@ object FileOpener {
         )
     }
 
+    /** Built-in viewer for text, photos, PDF and media (can be turned off in Settings); other types go to another app. */
     fun open(context: Context, file: File) {
+        if (file.isFile && com.kn.explorer.data.ViewerPrefs.builtIn(context) && com.kn.explorer.ui.viewer.ViewerKinds.kindOf(file) != null) {
+            com.kn.explorer.ui.viewer.ViewerActivity.start(context, file)
+            UserStore.addRecent(context, file.absolutePath)
+            return
+        }
+        openExternal(context, file)
+    }
+
+    fun openExternal(context: Context, file: File) {
         try {
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
             val intent = Intent(Intent.ACTION_VIEW)

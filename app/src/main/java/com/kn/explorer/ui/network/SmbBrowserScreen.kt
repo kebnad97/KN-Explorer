@@ -307,7 +307,7 @@ fun SmbBrowserScreen(
         val cache = File(context.cacheDir, "smb").apply { deleteRecursively(); mkdirs() }
         runOp(R.string.smb_opening) { onF ->
             val (_, made) = Smb.download(s, sh, listOf(e), cache, onF)
-            made.firstOrNull()?.let { FileOpener.open(context, it) }
+            made.firstOrNull()?.let { FileOpener.openExternal(context, it) }
         }
     }
 

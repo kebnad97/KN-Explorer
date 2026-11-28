@@ -99,7 +99,7 @@ private fun openExternally(context: Context, scope: kotlinx.coroutines.Coroutine
         try {
             val cache = File(context.cacheDir, "smb").apply { deleteRecursively(); mkdirs() }
             val (_, made) = Smb.download(s, share, listOf(e), cache) { }
-            made.firstOrNull()?.let { FileOpener.open(context, it) }
+            made.firstOrNull()?.let { FileOpener.openExternal(context, it) }
         } catch (t: Throwable) {
             if (t is kotlinx.coroutines.CancellationException) throw t
             Toast.makeText(context, t.message ?: "Error", Toast.LENGTH_LONG).show()

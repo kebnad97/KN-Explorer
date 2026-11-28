@@ -1,5 +1,11 @@
 package com.kn.explorer.ui.settings
 
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import com.kn.explorer.data.ViewerPrefs
 import com.kn.explorer.ui.common.Help
 import com.kn.explorer.ui.common.HelpButton
 import androidx.appcompat.app.AppCompatDelegate
@@ -27,6 +33,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
@@ -102,6 +109,10 @@ fun SettingsScreen() {
         AppIconPicker()
 
         Spacer(Modifier.height(20.dp))
+        SectionTitle(Icons.Outlined.Description, stringResource(R.string.settings_viewers), Help.VIEWERS)
+        ViewerSettings()
+
+        Spacer(Modifier.height(20.dp))
         SectionTitle(Icons.Outlined.Info, stringResource(R.string.settings_about))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(KnColors.Card).padding(16.dp)) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.bodyMedium)
@@ -168,5 +179,40 @@ private fun AppIconPicker() {
             style = MaterialTheme.typography.bodySmall,
             color = KnColors.Muted,
         )
+    }
+}
+
+@Composable
+private fun ViewerSettings() {
+    val context = LocalContext.current
+    var builtIn by remember { mutableStateOf(ViewerPrefs.builtIn(context)) }
+    var wrap by remember { mutableStateOf(ViewerPrefs.wrap(context)) }
+    var lines by remember { mutableStateOf(ViewerPrefs.lineNumbers(context)) }
+    var font by remember { mutableStateOf(ViewerPrefs.fontSp(context).toFloat()) }
+    @Composable
+    fun Toggle(title: String, sub: String?, on: Boolean, set: (Boolean) -> Unit) {
+        Row(Modifier.fillMaxWidth().clickable { set(!on) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyMedium)
+                if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = KnColors.Muted)
+            }
+            Switch(
+                checked = on, onCheckedChange = set,
+                colors = SwitchDefaults.colors(checkedThumbColor = KnColors.Background, checkedTrackColor = KnColors.Turquoise),
+            )
+        }
+    }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(KnColors.Card)) {
+        Toggle(stringResource(R.string.viewer_builtin), stringResource(R.string.viewer_builtin_sub), builtIn) { builtIn = it; ViewerPrefs.setBuiltIn(context, it) }
+        Toggle(stringResource(R.string.viewer_wrap), null, wrap) { wrap = it; ViewerPrefs.setWrap(context, it) }
+        Toggle(stringResource(R.string.viewer_lines), null, lines) { lines = it; ViewerPrefs.setLineNumbers(context, it) }
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+            Text(stringResource(R.string.viewer_font, font.toInt()), style = MaterialTheme.typography.bodyMedium)
+            Slider(
+                value = font, onValueChange = { font = it }, valueRange = 10f..24f, steps = 13,
+                onValueChangeFinished = { ViewerPrefs.setFontSp(context, font.toInt()) },
+                colors = SliderDefaults.colors(thumbColor = KnColors.Turquoise, activeTrackColor = KnColors.Turquoise),
+            )
+        }
     }
 }

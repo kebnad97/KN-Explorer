@@ -46,7 +46,9 @@ enum class Help(val title: Int, val what: Int, val example: Int) {
     BROWSER(R.string.help_browser_t, R.string.help_browser_w, R.string.help_browser_e),
     BIN(R.string.help_bin_t, R.string.help_bin_w, R.string.help_bin_e),
     SET_LANGUAGE(R.string.help_set_language_t, R.string.help_set_language_w, R.string.help_set_language_e),
-    SET_ICON(R.string.help_set_icon_t, R.string.help_set_icon_w, R.string.help_set_icon_e);
+    SET_ICON(R.string.help_set_icon_t, R.string.help_set_icon_w, R.string.help_set_icon_e),
+    VIEWERS(R.string.help_viewers_t, R.string.help_viewers_w, R.string.help_viewers_e),
+    EDITOR(R.string.help_editor_t, R.string.help_editor_w, R.string.help_editor_e);
 }
 
 /** The small (?) button: tap it to read what a feature does and an example. */

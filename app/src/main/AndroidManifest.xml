@@ -69,6 +69,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.viewer.ViewerActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- One launcher entry per app icon. Only the chosen one is enabled (default: Icon2). -->
         <activity-alias
             android:name=".Icon1"

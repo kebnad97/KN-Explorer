@@ -22,3 +22,12 @@
 -dontwarn net.engio.mbassy.**
 -dontwarn org.ietf.jgss.**
 -dontwarn javax.el.**
+
+# Network layer (OkHttp / Okio / NanoHTTPD / WorkManager)
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.jsse.**
+-dontwarn org.openjsse.**
+-keep class fi.iki.elonen.** { *; }
+-keep class com.kn.explorer.data.transfer.SyncWorker { *; }
