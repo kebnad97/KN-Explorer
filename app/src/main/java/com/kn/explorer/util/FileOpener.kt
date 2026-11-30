@@ -42,7 +42,10 @@ object FileOpener {
 
     /** Built-in viewer for text, photos, PDF and media (can be turned off in Settings); other types go to another app. */
     fun open(context: Context, file: File) {
-        if (file.isFile && com.kn.explorer.data.ViewerPrefs.builtIn(context) && com.kn.explorer.ui.viewer.ViewerKinds.kindOf(file) != null) {
+        // PDFs always go to the "Open with" chooser (the built-in PDF viewer is paused)
+        if (file.isFile && com.kn.explorer.data.ViewerPrefs.builtIn(context) &&
+            com.kn.explorer.ui.viewer.ViewerKinds.kindOf(file).let { it != null && it != com.kn.explorer.ui.viewer.VKind.PDF }
+        ) {
             com.kn.explorer.ui.viewer.ViewerActivity.start(context, file)
             UserStore.addRecent(context, file.absolutePath)
             return
