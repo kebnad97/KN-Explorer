@@ -1,6 +1,18 @@
 package com.kn.explorer.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VerticalSplit
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -51,7 +63,15 @@ import com.kn.explorer.ui.theme.KnColors
 /** Sidebar opened from the ☰ button on Home: places on the left, tools below. */
 @Composable
 fun HomeSidebar(
+    owner: androidx.lifecycle.ViewModelStoreOwner,
+    tabsVm: com.kn.explorer.ui.browser.TabsViewModel,
+    current: String?,
+    onSelectTab: (Int) -> Unit,
+    onNewTab: () -> Unit,
+    onToggleSplit: () -> Unit,
+    onSettings: () -> Unit,
     onClose: () -> Unit,
+    onHome: () -> Unit,
     onFiles: () -> Unit,
     onApps: () -> Unit,
     onNetwork: () -> Unit,
@@ -60,6 +80,10 @@ fun HomeSidebar(
     onRoute: (String) -> Unit,
 ) {
     val go: (() -> Unit) -> () -> Unit = { action -> { onClose(); action() } }
+    val tabs by tabsVm.tabs.collectAsStateWithLifecycle()
+    val paneTabs by tabsVm.paneTabs.collectAsStateWithLifecycle()
+    val activeTab by tabsVm.active.collectAsStateWithLifecycle()
+    val split by tabsVm.split.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f))
@@ -79,12 +103,56 @@ fun HomeSidebar(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(start = 20.dp, top = 16.dp, bottom = 12.dp),
             )
-            SideItem(Icons.Outlined.Home, stringResource(R.string.nav_home), selected = true, onClick = onClose)
-            SideItem(Icons.Outlined.Folder, stringResource(R.string.nav_files), onClick = go(onFiles))
+            SideItem(Icons.Outlined.Home, stringResource(R.string.nav_home), selected = current == "home", onClick = go(onHome))
+            SideItem(Icons.Outlined.Folder, stringResource(R.string.nav_files), selected = current == "files", onClick = go(onFiles))
             SideItem(Icons.Outlined.Apps, stringResource(R.string.nav_apps), onClick = go(onApps))
             SideItem(Icons.Outlined.Dns, stringResource(R.string.smb_title), onClick = go(onNetwork))
             SideItem(Icons.Outlined.Wifi, stringResource(R.string.web_access), onClick = go(onWebAccess))
             SideItem(Icons.Outlined.Delete, stringResource(R.string.cat_bin), onClick = go(onBin))
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(1.dp).background(KnColors.Border))
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.tabs_open_title), style = MaterialTheme.typography.labelMedium, color = KnColors.Muted,
+                    modifier = Modifier.weight(1f),
+                )
+                Box(
+                    Modifier.size(28.dp).clip(CircleShape).background(KnColors.Turquoise).clickable { onClose(); onNewTab() },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Outlined.Add, stringResource(R.string.new_tab), tint = KnColors.Background, modifier = Modifier.size(18.dp)) }
+            }
+            tabs.forEach { id ->
+                val panel = if (split) paneTabs.indexOf(id).takeIf { it >= 0 }?.plus(1) else null
+                com.kn.explorer.ui.browser.DrawerTab(
+                    owner, id, id == activeTab, panel, canClose = tabs.size > 1,
+                    onClick = { onClose(); onSelectTab(id) }, onClose = { tabsVm.close(id) },
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth().clickable { onClose(); onToggleSplit() }.padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.VerticalSplit, null, tint = KnColors.Muted)
+                Text(stringResource(R.string.split_screen), modifier = Modifier.weight(1f).padding(start = 16.dp), style = MaterialTheme.typography.bodyMedium)
+                Switch(
+                    checked = split, onCheckedChange = null,
+                    colors = SwitchDefaults.colors(checkedTrackColor = KnColors.Turquoise, checkedThumbColor = KnColors.Background),
+                )
+            }
+            if (split) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .border(1.dp, KnColors.Danger, RoundedCornerShape(20.dp))
+                        .clickable { onClose(); onToggleSplit() }
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Close, null, tint = KnColors.Danger, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.split_exit), color = KnColors.Danger, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
             Spacer(Modifier.height(8.dp))
             Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(1.dp).background(KnColors.Border))
             Text(
@@ -97,6 +165,7 @@ fun HomeSidebar(
             SideItem(Icons.Outlined.CompareArrows, stringResource(R.string.compare_title), onClick = go { onRoute("compare") })
             SideItem(Icons.Outlined.Bookmark, stringResource(R.string.tags_title), onClick = go { onRoute("tags") })
             SideItem(Icons.Outlined.AutoFixHigh, stringResource(R.string.org_short), onClick = go { onRoute("organize") })
+            SideItem(Icons.Outlined.Settings, stringResource(R.string.nav_settings), selected = current == "settings", onClick = go(onSettings))
         }
     }
 }

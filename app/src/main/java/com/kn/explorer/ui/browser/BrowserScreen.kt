@@ -113,7 +113,7 @@ import java.io.File
  * [owner] is the activity, so every tab keeps its own BrowserViewModel while the app is open.
  */
 @Composable
-fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (File) -> Unit, onSettings: () -> Unit = {}, onHome: () -> Unit = {}) {
+fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (File) -> Unit, onSettings: () -> Unit = {}, onHome: () -> Unit = {}, onMenu: () -> Unit = {}) {
     val context = LocalContext.current
     val tabs by tabsVm.tabs.collectAsStateWithLifecycle()
     val paneTabs by tabsVm.paneTabs.collectAsStateWithLifecycle()
@@ -235,11 +235,24 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                         }
                     } else null,
                 )
-            } else if (!split) {
+            } else if (split) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    IconButton(onClick = onMenu, modifier = Modifier.size(40.dp)) { Icon(Icons.Outlined.Menu, stringResource(R.string.sidebar_open)) }
+                    IconButton(onClick = onHome, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Outlined.Home, stringResource(R.string.nav_home), tint = KnColors.Turquoise)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    SplitExitButton { tabsVm.toggleSplit() }
+                }
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onMenu, modifier = Modifier.size(40.dp)) { Icon(Icons.Outlined.Menu, stringResource(R.string.sidebar_open)) }
                     if (!atRoot) {
                         IconButton(onClick = { vm.up() }, modifier = Modifier.size(40.dp)) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }
                     }
@@ -251,7 +264,7 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                     IconButton(onClick = { onSearch(dir) }, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Outlined.Search, stringResource(R.string.search))
                     }
-                    if (!rail) TabsButton(tabs.size) { drawerOpen = true }
+                    if (!rail && tabsStyle == 1) TabsButton(tabs.size) { drawerOpen = true }
                     IconButton(modifier = Modifier.size(40.dp), onClick = {
                         val id = tabsVm.toggleSplit()
                         if (id >= 0) TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(vmA.dir.value)

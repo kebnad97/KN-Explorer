@@ -762,4 +762,5 @@
     <string name="restore_restart">Restart now</string>
     <string name="restore_later">Later</string>
     <string name="sidebar_open">Open sidebar</string>
+    <string name="split_exit">Exit split view</string>
 </resources>

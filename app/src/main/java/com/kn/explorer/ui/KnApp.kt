@@ -151,7 +151,7 @@ fun KnApp() {
 
 
             composable(Tab.Files.route) {
-                FilesScreen(owner, tabsVm, onSearch = { folder -> nav.navigate("search?dir=${Uri.encode(folder.absolutePath)}") }, onSettings = { nav.navigate(Tab.Settings.route) { launchSingleTop = true } }, onHome = { goTo(Tab.Home.route) })
+                FilesScreen(owner, tabsVm, onSearch = { folder -> nav.navigate("search?dir=${Uri.encode(folder.absolutePath)}") }, onSettings = { nav.navigate(Tab.Settings.route) { launchSingleTop = true } }, onHome = { goTo(Tab.Home.route) }, onMenu = { sidebar = true })
             }
             composable(Tab.Apps.route) { AppsScreen(onOpenFolder = openFolder) }
             composable(Tab.Settings.route) { SettingsScreen(onBack = { nav.popBackStack() }) }
@@ -227,8 +227,27 @@ fun KnApp() {
         if (sidebar) {
             androidx.activity.compose.BackHandler { sidebar = false }
             com.kn.explorer.ui.home.HomeSidebar(
+                owner = owner,
+                tabsVm = tabsVm,
+                current = current,
+                onSelectTab = { id -> tabsVm.select(id); goTo(Tab.Files.route) },
+                onNewTab = {
+                    val here = TabsViewModel.browserVm(owner, TabsViewModel.tabKey(tabsVm.active.value)).dir.value
+                    val id = tabsVm.newTab()
+                    TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(here)
+                    goTo(Tab.Files.route)
+                },
+                onToggleSplit = {
+                    val here = TabsViewModel.browserVm(owner, TabsViewModel.tabKey(tabsVm.paneTabs.value[0])).dir.value
+                    val wasOn = tabsVm.split.value
+                    val id = tabsVm.toggleSplit()
+                    if (id >= 0) TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(here)
+                    if (!wasOn) goTo(Tab.Files.route)
+                },
+                onSettings = { nav.navigate(Tab.Settings.route) { launchSingleTop = true } },
+                onHome = { goTo(Tab.Home.route) },
                 onClose = { sidebar = false },
-                onFiles = { openFolder(android.os.Environment.getExternalStorageDirectory()) },
+                onFiles = { goTo(Tab.Files.route) },
                 onApps = { goTo(Tab.Apps.route) },
                 onNetwork = { nav.navigate("network") },
                 onWebAccess = { nav.navigate("webaccess") },

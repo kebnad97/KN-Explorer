@@ -766,4 +766,5 @@
     <string name="restore_restart">Redémarrer</string>
     <string name="restore_later">Plus tard</string>
     <string name="sidebar_open">Ouvrir le menu latéral</string>
+    <string name="split_exit">Quitter l’écran partagé</string>
 </resources>

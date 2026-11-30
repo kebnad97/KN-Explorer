@@ -122,7 +122,7 @@ private fun DrawerAction(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 }
 
 @Composable
-private fun DrawerTab(
+internal fun DrawerTab(
     owner: ViewModelStoreOwner,
     id: Int,
     active: Boolean,
@@ -217,5 +217,27 @@ fun TabsButton(count: Int, onClick: () -> Unit) {
             Modifier.size(24.dp).border(1.5.dp, KnColors.Text, RoundedCornerShape(7.dp)),
             contentAlignment = Alignment.Center,
         ) { Text("$count", style = MaterialTheme.typography.labelSmall, color = KnColors.Text) }
+    }
+}
+
+/** Round red button: the split-view icon with a small x. Leaves split screen in one tap. */
+@Composable
+fun SplitExitButton(onClick: () -> Unit) {
+    val desc = stringResource(R.string.split_exit)
+    Box(
+        Modifier.size(40.dp).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(KnColors.Danger.copy(alpha = 0.18f))
+                .border(1.dp, KnColors.Danger, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Outlined.VerticalSplit, desc, tint = KnColors.Danger, modifier = Modifier.size(18.dp))
+        }
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 2.dp).size(15.dp).clip(CircleShape).background(KnColors.Danger),
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icons.Outlined.Close, null, tint = Color.White, modifier = Modifier.size(11.dp)) }
     }
 }
