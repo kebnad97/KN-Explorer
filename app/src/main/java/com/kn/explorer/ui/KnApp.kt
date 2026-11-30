@@ -116,7 +116,7 @@ fun KnApp() {
     }
 
     Scaffold(
-        containerColor = KnColors.Background,
+        containerColor = KnColors.Screen,
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets.systemBars.only(
             androidx.compose.foundation.layout.WindowInsetsSides.Bottom + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
         ),

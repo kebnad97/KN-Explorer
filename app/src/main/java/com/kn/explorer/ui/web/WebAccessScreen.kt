@@ -246,7 +246,7 @@ fun WebAccessScreen(onBack: () -> Unit) {
                         color = if (sel) KnColors.Turquoise else KnColors.Text,
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
-                            .background(if (sel) KnColors.TurquoiseDim else KnColors.Background)
+                            .background(if (sel) KnColors.TurquoiseDim else KnColors.Screen)
                             .border(1.dp, if (sel) KnColors.TurquoiseBorder else KnColors.Border, RoundedCornerShape(16.dp))
                             .clickable { idle = m; WebAccess.setIdleMinutes(context, m) }
                             .padding(horizontal = 14.dp, vertical = 7.dp),

@@ -162,27 +162,33 @@ private fun AppearancePicker() {
     val mode = ThemePrefs.modeState.intValue
     val accent = ThemePrefs.accentState.intValue
     val light = ThemePrefs.isLight
-    val modes = listOf(R.string.theme_dark, R.string.theme_amoled, R.string.theme_light, R.string.theme_system)
+    val modes = listOf(
+        ThemePrefs.GLASS to R.string.theme_glass, 0 to R.string.theme_dark, 1 to R.string.theme_amoled,
+        ThemePrefs.GRADIENT to R.string.theme_gradient, 2 to R.string.theme_light, 3 to R.string.theme_system,
+    )
     Column(Modifier.fillMaxWidth().knCard().padding(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            modes.forEachIndexed { i, label ->
-                val sel = i == mode
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (sel) KnColors.TurquoiseDim else KnColors.Card)
-                        .border(if (sel) 1.5.dp else 0.75.dp, if (sel) KnColors.Turquoise else KnColors.Border, RoundedCornerShape(12.dp))
-                        .clickable { ThemePrefs.setMode(i) }
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        stringResource(label),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (sel) KnColors.Turquoise else KnColors.Text,
-                        maxLines = 1,
-                    )
+        modes.chunked(3).forEachIndexed { r, rowModes ->
+            if (r > 0) Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                rowModes.forEach { (id, label) ->
+                    val sel = id == mode
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (sel) KnColors.TurquoiseDim else KnColors.Card)
+                            .border(if (sel) 1.5.dp else 0.75.dp, if (sel) KnColors.Turquoise else KnColors.Border, RoundedCornerShape(12.dp))
+                            .clickable { ThemePrefs.setMode(id) }
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            stringResource(label),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (sel) KnColors.Turquoise else KnColors.Text,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }

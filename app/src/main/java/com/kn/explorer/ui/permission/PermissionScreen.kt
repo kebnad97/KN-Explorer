@@ -42,7 +42,7 @@ fun PermissionScreen(onLegacyResult: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(KnColors.Background)
+            .background(KnColors.Screen)
             .safeDrawingPadding()
             .padding(32.dp),
         verticalArrangement = Arrangement.Center,

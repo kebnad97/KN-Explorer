@@ -780,7 +780,7 @@ fun SortChips(order: SortOrder, onOrder: (SortOrder) -> Unit) {
                 color = if (selected) KnColors.Turquoise else KnColors.Text,
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
-                    .background(if (selected) KnColors.TurquoiseDim else KnColors.Background)
+                    .background(if (selected) KnColors.TurquoiseDim else KnColors.Screen)
                     .border(1.dp, if (selected) KnColors.TurquoiseBorder else KnColors.Border, RoundedCornerShape(16.dp))
                     .clickable {
                         onOrder(if (selected) order.copy(ascending = !order.ascending) else SortOrder.defaultFor(by))

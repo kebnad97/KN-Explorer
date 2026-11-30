@@ -325,7 +325,7 @@ fun CreateArchiveDialog(
                             color = if (sel) KnColors.Turquoise else KnColors.Text,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (sel) KnColors.TurquoiseDim else KnColors.Background)
+                                .background(if (sel) KnColors.TurquoiseDim else KnColors.Screen)
                                 .border(1.dp, if (sel) KnColors.TurquoiseBorder else KnColors.Border, RoundedCornerShape(14.dp))
                                 .clickable { format = f; if (f != ArchiveFormat.ZIP) usePassword = false }
                                 .padding(horizontal = 14.dp, vertical = 7.dp),
