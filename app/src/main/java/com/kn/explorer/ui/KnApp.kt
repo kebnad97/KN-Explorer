@@ -149,19 +149,7 @@ fun KnApp() {
                 )
             }
 
-        if (sidebar) {
-            androidx.activity.compose.BackHandler { sidebar = false }
-            com.kn.explorer.ui.home.HomeSidebar(
-                onClose = { sidebar = false },
-                onFiles = { openFolder(android.os.Environment.getExternalStorageDirectory()) },
-                onApps = { goTo(Tab.Apps.route) },
-                onNetwork = { nav.navigate("network") },
-                onWebAccess = { nav.navigate("webaccess") },
-                onBin = { nav.navigate("bin") },
-                onRoute = { nav.navigate(it) },
-            )
-        }
-        }
+
             composable(Tab.Files.route) {
                 FilesScreen(owner, tabsVm, onSearch = { folder -> nav.navigate("search?dir=${Uri.encode(folder.absolutePath)}") }, onSettings = { nav.navigate(Tab.Settings.route) { launchSingleTop = true } }, onHome = { goTo(Tab.Home.route) })
             }
@@ -235,6 +223,19 @@ fun KnApp() {
                     onOpenFolder = openFolder,
                 )
             }
+        }
+        if (sidebar) {
+            androidx.activity.compose.BackHandler { sidebar = false }
+            com.kn.explorer.ui.home.HomeSidebar(
+                onClose = { sidebar = false },
+                onFiles = { openFolder(android.os.Environment.getExternalStorageDirectory()) },
+                onApps = { goTo(Tab.Apps.route) },
+                onNetwork = { nav.navigate("network") },
+                onWebAccess = { nav.navigate("webaccess") },
+                onBin = { nav.navigate("bin") },
+                onRoute = { nav.navigate(it) },
+            )
+        }
         }
       }
     }
