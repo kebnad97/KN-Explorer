@@ -296,7 +296,7 @@
     <string name="guide_easy_b">KN Share Setup is a small Windows tool with a window and buttons, so you type no commands.
 
 1. Tap the button below and send the file to your PC (email, Drive, Telegram, or Web Access).
-2. On the PC, unzip it and double-click “Start KN Share.bat”, then accept the administrator prompt.
+2. On the PC, unzip it and double-click “KN-Share-Setup.exe”, then accept the administrator prompt.
 3. Choose a password (“New password” makes a random one) and tick the drives to share. Keep “Full access to the whole PC” ticked for everything.
 4. Click “Enable sharing”.
 5. The window shows the Server IP, user and password, and a QR code: scan it with your phone camera and this app opens with everything filled in. “Delete user &amp; clean” removes the account, shares and settings it created.</string>
@@ -763,4 +763,6 @@
     <string name="restore_later">Later</string>
     <string name="sidebar_open">Open sidebar</string>
     <string name="split_exit">Exit split view</string>
+    <string name="theme_glass">Glass</string>
+    <string name="theme_gradient">Black gradient</string>
 </resources>

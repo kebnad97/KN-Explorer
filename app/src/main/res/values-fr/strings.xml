@@ -300,7 +300,7 @@
     <string name="guide_easy_b">KN Share Setup est un petit outil Windows avec une fenêtre et des boutons, sans aucune commande à taper.
 
 1. Touchez le bouton ci-dessous et envoyez le fichier à votre PC (e-mail, Drive, Telegram ou Web Access).
-2. Sur le PC, décompressez-le et double-cliquez sur « Start KN Share.bat », puis acceptez la demande d’administrateur.
+2. Sur le PC, décompressez-le et double-cliquez sur « KN-Share-Setup.exe », puis acceptez la demande d’administrateur.
 3. Choisissez un mot de passe (« New password » en génère un) et cochez les disques à partager. Laissez « Accès complet à tout le PC » coché pour tout partager.
 4. Cliquez sur « Enable sharing ».
 5. La fenêtre affiche l’IP du serveur, l’utilisateur et le mot de passe, ainsi qu’un QR code : scannez-le avec l’appareil photo du téléphone et cette application s’ouvre avec tout rempli. « Delete user &amp; clean » supprime le compte, les partages et les réglages créés.</string>
@@ -767,4 +767,6 @@
     <string name="restore_later">Plus tard</string>
     <string name="sidebar_open">Ouvrir le menu latéral</string>
     <string name="split_exit">Quitter l’écran partagé</string>
+    <string name="theme_glass">Verre</string>
+    <string name="theme_gradient">Noir dégradé</string>
 </resources>
