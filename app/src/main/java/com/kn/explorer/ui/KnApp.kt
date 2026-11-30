@@ -6,6 +6,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.Apps
@@ -20,6 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -90,6 +95,7 @@ fun KnApp() {
         goTo(Tab.Files.route)
     }
 
+    var sidebar by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // Open tabs come back after the app was closed, and are saved whenever it goes to the background
     androidx.compose.runtime.LaunchedEffect(Unit) { TabsViewModel.load(ctx, owner, tabsVm) }
@@ -111,33 +117,18 @@ fun KnApp() {
 
     Scaffold(
         containerColor = KnColors.Background,
-        bottomBar = {
-            NavigationBar(containerColor = KnColors.TopBar, tonalElevation = 0.dp) {
-                Tab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = current == tab.route,
-                        onClick = { goTo(tab.route) },
-                        icon = { Icon(tab.icon, null) },
-                        label = { Text(stringResource(tab.label)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = KnColors.Turquoise,
-                            selectedTextColor = KnColors.Text,
-                            indicatorColor = KnColors.TurquoiseDim,
-                            unselectedIconColor = KnColors.Muted,
-                            unselectedTextColor = KnColors.Muted,
-                        ),
-                    )
-                }
-            }
-        },
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets.systemBars.only(
+            androidx.compose.foundation.layout.WindowInsetsSides.Bottom + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal
+        ),
     ) { padding ->
       CompositionLocalProvider(
           LocalArchiveOpener provides { file -> nav.navigate("archive?path=${Uri.encode(file.absolutePath)}") }
       ) {
+        Box(Modifier.fillMaxSize().padding(padding)) {
         NavHost(
             navController = nav,
             startDestination = Tab.Home.route,
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.fillMaxSize(),
             enterTransition = { fadeIn(tween(220)) },
             exitTransition = { fadeOut(tween(180)) },
         ) {
@@ -153,13 +144,29 @@ fun KnApp() {
                     onOpenSmb = { id, share, path -> nav.navigate(smbRoute(id, share, path)) },
                     onOpenTransfers = { UiRequests.transfersTab = it; nav.navigate("transfers") },
                     onOpenRoute = { nav.navigate(it) },
+                    onMenu = { sidebar = true },
+                    onOpenSettings = { nav.navigate(Tab.Settings.route) { launchSingleTop = true } },
                 )
             }
+
+        if (sidebar) {
+            androidx.activity.compose.BackHandler { sidebar = false }
+            com.kn.explorer.ui.home.HomeSidebar(
+                onClose = { sidebar = false },
+                onFiles = { openFolder(android.os.Environment.getExternalStorageDirectory()) },
+                onApps = { goTo(Tab.Apps.route) },
+                onNetwork = { nav.navigate("network") },
+                onWebAccess = { nav.navigate("webaccess") },
+                onBin = { nav.navigate("bin") },
+                onRoute = { nav.navigate(it) },
+            )
+        }
+        }
             composable(Tab.Files.route) {
-                FilesScreen(owner, tabsVm, onSearch = { folder -> nav.navigate("search?dir=${Uri.encode(folder.absolutePath)}") }, onSettings = { goTo(Tab.Settings.route) })
+                FilesScreen(owner, tabsVm, onSearch = { folder -> nav.navigate("search?dir=${Uri.encode(folder.absolutePath)}") }, onSettings = { nav.navigate(Tab.Settings.route) { launchSingleTop = true } }, onHome = { goTo(Tab.Home.route) })
             }
             composable(Tab.Apps.route) { AppsScreen(onOpenFolder = openFolder) }
-            composable(Tab.Settings.route) { SettingsScreen() }
+            composable(Tab.Settings.route) { SettingsScreen(onBack = { nav.popBackStack() }) }
             composable("cleaner") { com.kn.explorer.ui.tools.CleanerScreen(onBack = { nav.popBackStack() }) }
             composable("analyzer") { com.kn.explorer.ui.tools.AnalyzerScreen(onBack = { nav.popBackStack() }, onOpenFolder = { f -> nav.popBackStack(); openFolder(f) }) }
             composable("vault") { com.kn.explorer.ui.tools.VaultScreen(onBack = { nav.popBackStack() }) }

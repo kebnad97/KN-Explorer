@@ -212,7 +212,7 @@ fun TabRail(
 /** Browser-style tab counter button for the top bar when no rail is shown. */
 @Composable
 fun TabsButton(count: Int, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
         Box(
             Modifier.size(24.dp).border(1.5.dp, KnColors.Text, RoundedCornerShape(7.dp)),
             contentAlignment = Alignment.Center,

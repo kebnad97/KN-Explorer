@@ -765,4 +765,5 @@
     <string name="restore_text">Redémarrez l\'application pour tout appliquer.</string>
     <string name="restore_restart">Redémarrer</string>
     <string name="restore_later">Plus tard</string>
+    <string name="sidebar_open">Ouvrir le menu latéral</string>
 </resources>

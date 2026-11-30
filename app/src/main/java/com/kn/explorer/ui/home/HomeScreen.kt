@@ -60,6 +60,8 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -150,6 +152,8 @@ fun HomeScreen(
     onOpenSmb: (serverId: String, share: String, path: String) -> Unit,
     onOpenTransfers: (tab: Int) -> Unit = {},
     onOpenRoute: (String) -> Unit = {},
+    onMenu: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -179,9 +183,10 @@ fun HomeScreen(
         // Header band
         Row(
             Modifier.fillMaxWidth().background(KnColors.TopBar).statusBarsPadding()
-                .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            IconButton(onClick = onMenu) { Icon(Icons.Outlined.Menu, stringResource(R.string.sidebar_open)) }
             Text(
                 buildAnnotatedString {
                     append("KN ")
@@ -198,6 +203,11 @@ fun HomeScreen(
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.refresh)) },
                         onClick = { menu = false; refreshKey++ },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.nav_settings)) },
+                        leadingIcon = { Icon(Icons.Outlined.Settings, null) },
+                        onClick = { menu = false; onOpenSettings() },
                     )
                 }
             }

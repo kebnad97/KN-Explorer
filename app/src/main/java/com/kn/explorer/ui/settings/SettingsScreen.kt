@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.Palette
@@ -65,7 +66,7 @@ import com.kn.explorer.R
 import com.kn.explorer.ui.theme.KnColors
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(onBack: () -> Unit = {}) {
     val context = LocalContext.current
     val currentTag = remember { AppCompatDelegate.getApplicationLocales().toLanguageTags() }
     val version = remember {
@@ -80,7 +81,10 @@ fun SettingsScreen() {
     Column(
         Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(16.dp)
     ) {
-        Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.titleLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }
+            Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.titleLarge)
+        }
         Spacer(Modifier.height(16.dp))
 
         SectionTitle(Icons.Outlined.Translate, stringResource(R.string.settings_language), Help.SET_LANGUAGE)

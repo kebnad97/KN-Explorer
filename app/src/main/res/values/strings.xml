@@ -761,4 +761,5 @@
     <string name="restore_text">Restart the app to apply everything.</string>
     <string name="restore_restart">Restart now</string>
     <string name="restore_later">Later</string>
+    <string name="sidebar_open">Open sidebar</string>
 </resources>

@@ -58,6 +58,8 @@ import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VerticalSplit
 import androidx.compose.material3.Checkbox
@@ -111,7 +113,7 @@ import java.io.File
  * [owner] is the activity, so every tab keeps its own BrowserViewModel while the app is open.
  */
 @Composable
-fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (File) -> Unit, onSettings: () -> Unit = {}) {
+fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (File) -> Unit, onSettings: () -> Unit = {}, onHome: () -> Unit = {}) {
     val context = LocalContext.current
     val tabs by tabsVm.tabs.collectAsStateWithLifecycle()
     val paneTabs by tabsVm.paneTabs.collectAsStateWithLifecycle()
@@ -184,7 +186,7 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
             onTabs = { drawerOpen = true },
             onSearch = { onSearch(v.dir.value) },
         ) {
-            PaneMenu(v, tabsVm, owner, if (v === vmA) vmB else vmA, orient, compact = true, onSort = { showSort = true })
+            PaneMenu(v, tabsVm, owner, if (v === vmA) vmB else vmA, orient, compact = true, onSort = { showSort = true }, onSettings = onSettings)
         }
     }
 
@@ -239,22 +241,18 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (!atRoot) {
-                        IconButton(onClick = { vm.up() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }
-                    } else {
-                        Spacer(Modifier.size(12.dp))
+                        IconButton(onClick = { vm.up() }, modifier = Modifier.size(40.dp)) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }
                     }
-                    Text(
-                        if (atRoot) stringResource(R.string.storage_root) else dir.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    IconButton(onClick = { onSearch(dir) }) {
+                    IconButton(onClick = onHome, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Outlined.Home, stringResource(R.string.nav_home), tint = KnColors.Turquoise)
+                    }
+                    // The path replaces the old title: one row instead of two
+                    Box(Modifier.weight(1f)) { Breadcrumbs(vm.breadcrumbs(dir), vm.root, onClick = { vm.open(it) }) }
+                    IconButton(onClick = { onSearch(dir) }, modifier = Modifier.size(40.dp)) {
                         Icon(Icons.Outlined.Search, stringResource(R.string.search))
                     }
                     if (!rail) TabsButton(tabs.size) { drawerOpen = true }
-                    IconButton(onClick = {
+                    IconButton(modifier = Modifier.size(40.dp), onClick = {
                         val id = tabsVm.toggleSplit()
                         if (id >= 0) TabsViewModel.browserVm(owner, TabsViewModel.tabKey(id)).open(vmA.dir.value)
                     }) {
@@ -264,10 +262,7 @@ fun FilesScreen(owner: ViewModelStoreOwner, tabsVm: TabsViewModel, onSearch: (Fi
                             tint = if (split) KnColors.Turquoise else KnColors.Text,
                         )
                     }
-                    IconButton(onClick = { showSort = true }) {
-                        Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort_by))
-                    }
-                    PaneMenu(vm, tabsVm, owner, null, orient, compact = false, onSort = { showSort = true })
+                    PaneMenu(vm, tabsVm, owner, null, orient, compact = true, onSort = { showSort = true }, onSettings = onSettings)
                 }
             }
         }
@@ -536,10 +531,13 @@ private fun Pane(
         if (compact) Spacer(Modifier.height(2.dp)) else Spacer(Modifier.height(6.dp))
         header?.invoke()
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { Breadcrumbs(vm.breadcrumbs(dir), vm.root, onClick = { vm.open(it) }) }
+            // Split screen: the path sits here. Single panel: the path is in the top bar, so the sort chips take its place
+            Box(Modifier.weight(1f)) {
+                if (compact) Breadcrumbs(vm.breadcrumbs(dir), vm.root, onClick = { vm.open(it) })
+                else SortChips(sort) { vm.setSort(it) }
+            }
             TagFilterButton(vm)
         }
-        if (!compact) SortChips(sort) { vm.setSort(it) }
 
         Box(Modifier.fillMaxSize()) {
             val current = state
@@ -641,6 +639,7 @@ private fun PaneMenu(
     orient: Int,
     compact: Boolean,
     onSort: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     val prefs by vm.prefs.collectAsStateWithLifecycle()
@@ -678,11 +677,11 @@ private fun PaneMenu(
                     },
                     onClick = { tabsVm.cycleOrient() },
                 )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.sort_by)) },
-                    onClick = { show = false; onSort() },
-                )
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.sort_by)) },
+                onClick = { show = false; onSort() },
+            )
             CheckMenuItem(stringResource(R.string.grid_view), prefs.viewMode == ViewMode.GRID) { vm.toggleViewMode() }
             CheckMenuItem(stringResource(R.string.bookmark_folder), dir.absolutePath in bookmarks) {
                 UserStore.toggleBookmark(context, dir.absolutePath)
@@ -692,6 +691,11 @@ private fun PaneMenu(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.refresh)) },
                 onClick = { show = false; vm.refresh() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.nav_settings)) },
+                leadingIcon = { Icon(Icons.Outlined.Settings, null) },
+                onClick = { show = false; onSettings() },
             )
             if (split) {
                 DropdownMenuItem(
