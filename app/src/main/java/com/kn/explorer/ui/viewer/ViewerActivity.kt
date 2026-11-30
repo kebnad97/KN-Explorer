@@ -7,6 +7,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.kn.explorer.ui.theme.KnExplorerTheme
@@ -59,13 +60,22 @@ class ViewerActivity : ComponentActivity() {
             }
         }
         setContent {
-            KnExplorerTheme {
-                when (kind) {
-                    VKind.TEXT -> TextEditor(file) { finish() }
-                    VKind.IMAGE -> ImageViewer(file) { finish() }
-                    VKind.PDF -> PdfViewer(file) { finish() }
-                    VKind.VIDEO -> MediaViewer(file, true) { finish() }
-                    VKind.AUDIO -> MediaViewer(file, false) { finish() }
+            val onBlack = kind != VKind.TEXT
+            // lightSystemIcons = false: photos, video, music and PDF are on a dark page, so the status bar icons stay white
+            KnExplorerTheme(lightSystemIcons = !onBlack) {
+                // Base surface: without it text and icons default to black (invisible on the dark page)
+                androidx.compose.material3.Surface(
+                    modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                    color = if (onBlack) androidx.compose.ui.graphics.Color.Black else com.kn.explorer.ui.theme.KnColors.Background,
+                    contentColor = if (onBlack) androidx.compose.ui.graphics.Color.White else com.kn.explorer.ui.theme.KnColors.Text,
+                ) {
+                    when (kind) {
+                        VKind.TEXT -> TextEditor(file) { finish() }
+                        VKind.IMAGE -> ImageViewer(file) { finish() }
+                        VKind.PDF -> PdfViewer(file) { finish() }
+                        VKind.VIDEO -> MediaViewer(file, true) { finish() }
+                        VKind.AUDIO -> MediaViewer(file, false) { finish() }
+                    }
                 }
             }
         }

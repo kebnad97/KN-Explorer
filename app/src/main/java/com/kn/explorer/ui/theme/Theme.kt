@@ -128,7 +128,7 @@ private val KnTypography = Typography(
 )
 
 @Composable
-fun KnExplorerTheme(content: @Composable () -> Unit) {
+fun KnExplorerTheme(lightSystemIcons: Boolean = true, content: @Composable () -> Unit) {
     val sysDark = isSystemInDarkTheme()
     if (ThemePrefs.systemDark.value != sysDark) ThemePrefs.systemDark.value = sysDark
     val light = ThemePrefs.isLight
@@ -140,7 +140,7 @@ fun KnExplorerTheme(content: @Composable () -> Unit) {
             val activity = generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }
                 .filterIsInstance<ComponentActivity>().firstOrNull()
             if (activity != null) {
-                val style = if (light) SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                val style = if (light && lightSystemIcons) SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
                 else SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
                 activity.window.setBackgroundDrawable(ColorDrawable(KnColors.Background.toArgb()))

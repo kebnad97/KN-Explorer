@@ -84,6 +84,7 @@ import com.kn.explorer.data.NaturalOrder
 import com.kn.explorer.ui.theme.KnColors
 import com.kn.explorer.util.FileOpener
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -91,17 +92,28 @@ import java.io.File
 
 /** Top bar shared by every viewer. */
 @Composable
-fun ViewerBar(title: String, subtitle: String?, onBack: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
-    Row(
-        modifier.fillMaxWidth().background(KnColors.TopBar).statusBarsPadding().padding(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = KnColors.Muted, maxLines = 1)
+fun ViewerBar(
+    title: String,
+    subtitle: String?,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    dark: Boolean = false,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    // [dark] = a bar over a black photo / video / PDF page: always light content, whatever the app theme is
+    val content = if (dark) Color.White else KnColors.Text
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides content) {
+        Row(
+            modifier.fillMaxWidth().background(if (dark) Color(0xE60F1719) else KnColors.TopBar).statusBarsPadding().padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, tint = content) }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = if (dark) Color(0xFFB0BEC5) else KnColors.Muted, maxLines = 1)
+            }
+            actions()
         }
-        actions()
     }
 }
 
@@ -126,7 +138,8 @@ fun ImageViewer(file: File, onClose: () -> Unit) {
             val cur = list[pager.currentPage.coerceIn(0, list.lastIndex)]
             ViewerBar(
                 cur.name, "${pager.currentPage + 1} / ${list.size}", onClose,
-                Modifier.align(Alignment.TopCenter).background(Color(0xCC0F1719)),
+                Modifier.align(Alignment.TopCenter),
+                dark = true,
             ) { IconButton(onClick = { FileOpener.openExternal(context, cur) }) { Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.open_with)) } }
         }
     }
@@ -185,8 +198,18 @@ fun PdfViewer(file: File, onClose: () -> Unit) {
             catch (e: Throwable) { error = e.message ?: e.javaClass.simpleName; null }
         }
     }
-    DisposableEffect(renderer) { onDispose { runCatching { renderer?.close() } } }
     val lock = remember { Mutex() }
+    val closed = remember(renderer) { java.util.concurrent.atomic.AtomicBoolean(false) }
+    // Close only when no page is being drawn, otherwise the native renderer can crash the app
+    DisposableEffect(renderer) {
+        onDispose {
+            val r0 = renderer
+            if (r0 != null) {
+                closed.set(true)
+                kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch { lock.withLock { runCatching { r0.close() } } }
+            }
+        }
+    }
     var zoomIdx by remember { mutableIntStateOf(0) }
     val zooms = listOf(1f, 1.5f, 2f, 3f)
     val state = rememberLazyListState()
@@ -194,13 +217,13 @@ fun PdfViewer(file: File, onClose: () -> Unit) {
     val page by remember { derivedStateOf { state.firstVisibleItemIndex + 1 } }
 
     Column(Modifier.fillMaxSize().background(Color(0xFF202A2C))) {
-        ViewerBar(file.name, renderer?.let { stringResource(R.string.pdf_page_of, page, it.pageCount) }, onClose) {
-            IconButton(onClick = { zoomIdx = (zoomIdx + 1) % zooms.size }) { Icon(Icons.Outlined.ZoomIn, stringResource(R.string.pdf_zoom), tint = if (zoomIdx > 0) KnColors.Turquoise else KnColors.Text) }
+        ViewerBar(file.name, renderer?.let { stringResource(R.string.pdf_page_of, page, it.pageCount) }, onClose, dark = true) {
+            IconButton(onClick = { zoomIdx = (zoomIdx + 1) % zooms.size }) { Icon(Icons.Outlined.ZoomIn, stringResource(R.string.pdf_zoom), tint = if (zoomIdx > 0) KnColors.Turquoise else Color.White) }
             IconButton(onClick = { FileOpener.openExternal(context, file) }) { Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.open_with)) }
         }
         val r = renderer
         when {
-            error != null -> Text(stringResource(R.string.pdf_error, error ?: ""), color = KnColors.Muted, modifier = Modifier.padding(24.dp))
+            error != null -> Text(stringResource(R.string.pdf_error, error ?: ""), color = Color(0xFFB0BEC5), modifier = Modifier.padding(24.dp))
             r == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = KnColors.Turquoise) }
             else -> {
                 val z = zooms[zoomIdx]
@@ -215,10 +238,17 @@ fun PdfViewer(file: File, onClose: () -> Unit) {
                             val bmp by produceState<Bitmap?>(null, i, w) {
                                 value = withContext(Dispatchers.IO) {
                                     lock.withLock {
-                                        runCatching {
+                                        if (closed.get()) null else runCatching {
                                             r.openPage(i).use { p ->
-                                                val h = (w.toFloat() * p.height / p.width).toInt().coerceAtLeast(1)
-                                                Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
+                                                // Keep every page bitmap small enough to draw (very tall pages shrink)
+                                                var bw = w
+                                                var bh = (bw.toFloat() * p.height / p.width).toInt().coerceAtLeast(1)
+                                                if (bw.toLong() * bh > 12_000_000L) {
+                                                    val k = kotlin.math.sqrt(12_000_000.0 / (bw.toLong() * bh))
+                                                    bw = (bw * k).toInt().coerceAtLeast(1)
+                                                    bh = (bh * k).toInt().coerceAtLeast(1)
+                                                }
+                                                Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888).also {
                                                     it.eraseColor(AColor.WHITE)
                                                     p.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                                                 }
@@ -284,7 +314,7 @@ fun MediaViewer(file: File, video: Boolean, onClose: () -> Unit) {
             },
             modifier = Modifier.fillMaxSize(),
         )
-        if (bars) ViewerBar(title, if (list.size > 1) "${player.currentMediaItemIndex + 1} / ${list.size}" else null, onClose, Modifier.align(Alignment.TopCenter).background(Color(0xAA0F1719))) {
+        if (bars) ViewerBar(title, if (list.size > 1) "${player.currentMediaItemIndex + 1} / ${list.size}" else null, onClose, Modifier.align(Alignment.TopCenter), dark = true) {
             IconButton(onClick = { FileOpener.openExternal(context, file) }) { Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.open_with)) }
         }
         failed?.let { Text(stringResource(R.string.media_error, it), color = KnColors.Danger, modifier = Modifier.align(Alignment.BottomCenter).padding(32.dp)) }
